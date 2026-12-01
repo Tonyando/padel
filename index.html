@@ -4,25 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5ee">
-  <title>Падел Клуб переехал</title>
-  <script defer src="./migration.js"></script>
+  <title>Вход · Падел Клуб</title>
+  <script defer src="./signin.js"></script>
   <style>
     *{box-sizing:border-box}body{margin:0;padding:24px;min-height:100svh;display:grid;place-items:center;background:#f6f5ee;color:#1c3028;font:1rem/1.5 system-ui,sans-serif}
-    main{width:min(100%,520px);border:1px solid #dce1d7;border-radius:22px;background:#fffef9;padding:clamp(20px,7vw,34px)}
-    h1{font-size:clamp(2rem,8vw,2.7rem);line-height:1;letter-spacing:-.06em;margin:0 0 16px}
-    a,button{display:inline-flex;align-items:center;min-height:46px;padding:8px 14px;border:0;border-radius:11px;background:#244b3b;color:white;font:inherit;font-weight:650;text-decoration:none}
-    button{background:#e6ecdc;color:#244b3b;cursor:pointer}button:disabled{opacity:.55;cursor:default}
-    :focus-visible{outline:2px solid #244b3b;outline-offset:3px}
+    main{width:min(100%,420px);border:1px solid #dce1d7;border-radius:22px;background:#fffef9;padding:clamp(20px,7vw,34px)}
+    h1{font-size:clamp(2rem,8vw,2.7rem);line-height:1;letter-spacing:-.06em;margin:0 0 12px}p{margin:0 0 20px;color:#52635a}
+    form{display:grid;gap:8px}label{font-weight:650}input,button{font:inherit;width:100%;min-height:48px;border-radius:11px;padding:8px 12px}
+    input{border:1px solid #7e8e82;background:#fff;color:#1c3028}button{background:#244b3b;color:white;border:0;font-weight:700;cursor:pointer;margin-top:8px}
+    button:disabled{background:#e6ecdc;color:#52635a;cursor:default}
+    :focus-visible{outline:2px solid #244b3b;outline-offset:3px}#status{margin:0}#status[data-error]{color:#9c2c22}
   </style>
 </head>
 <body>
   <main>
-    <h1>Падел Клуб переехал</h1>
-    <p>Откройте новый адрес и войдите по кодовой фразе команды.</p>
-    <a href="https://padel-klub-team.richdune64.chatgpt.site/">Открыть Падел Клуб</a>
-    <p>Если на этом устройстве есть сохранённые игры, скачайте файл. После входа откройте «Архив событий» → «Перенести сохранённые игры» и выберите этот файл.</p>
-    <button type="button" id="backup">Скачать сохранённые игры</button>
-    <p id="status" role="status"></p>
+    <h1>Падел Клуб</h1>
+    <p>Введите кодовую фразу вашей команды.</p>
+    <form id="login" method="post">
+      <label for="phrase">Кодовая фраза</label>
+      <input id="phrase" name="phrase" type="password" maxlength="160" autocomplete="current-password" required>
+      <p id="status" role="status">Подготовка входа…</p>
+      <button type="submit" disabled>Войти</button>
+    </form>
   </main>
 </body>
 </html>
