@@ -15,22 +15,24 @@
   }
 
   const totalPoints = 21;
+  const maxRounds = 100;
+  const validRoundCount = count => Number.isInteger(count) && count >= 1 && count <= maxRounds;
 
-  function create(players, cycles, random = Math.random) {
+  function create(players, count, random = Math.random) {
     const names = players.map(name => name.trim());
     if (names.length < 4 || names.some(name => !name) ||
         new Set(names.map(name => name.toLocaleLowerCase('ru'))).size !== names.length ||
-        ![1, 2, 3].includes(cycles)) {
+        !validRoundCount(count)) {
       throw new RangeError('Проверьте имена игроков и настройки счёта.');
     }
 
     const state = { players: names, rounds: [], index: 0, ended: false, format: 2 };
-    addRounds(state, cycles * rotation(names.length), random);
+    addRounds(state, count, random);
     return state;
   }
 
   function addRounds(state, count, random = Math.random) {
-    if (state.ended || !Number.isSafeInteger(count) || count < 1) return false;
+    if (state.ended || !validRoundCount(count)) return false;
     const { players, rounds } = state;
     const playerIds = players.map((_, index) => index);
     const roundsPerCycle = rotation(players.length);
@@ -108,7 +110,7 @@
     }));
   }
 
-  const game = { totalPoints, rotation, create, addRounds, current, record, end, upgrade, standings };
+  const game = { totalPoints, maxRounds, validRoundCount, create, addRounds, current, record, end, upgrade, standings };
   if (typeof module === 'object' && module.exports) module.exports = game;
   else globalThis.PadelGame = game;
 })();

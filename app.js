@@ -3,13 +3,13 @@
 const game = globalThis.PadelGame;
 const app = document.querySelector('#app');
 const storageKey = 'padel-club-v1';
-let data = { players: [], cycles: 2, session: null };
+let data = { players: [], roundCount: '', session: null };
 let saved = true;
 let tab = 'score';
 
 try {
   const previous = JSON.parse(localStorage.getItem(storageKey));
-  if (previous) data = previous;
+  if (previous) data = { players: previous.players, roundCount: previous.roundCount ?? '', session: previous.session };
 } catch {
   saved = false;
 }
@@ -31,8 +31,8 @@ function escapeHtml(value) {
 const h = escapeHtml;
 const action = (name, label, style = 'quiet', extra = '') =>
   '<button type="button" class="' + style + '" data-action="' + name + '" ' + extra + '>' + label + '</button>';
-const option = (value, label, selected) =>
-  '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + label + '</option>';
+const readRoundCount = value => /^\d{1,3}$/.test(value) && game.validRoundCount(Number(value))
+  ? Number(value) : null;
 const teamNames = (state, team) => team.map(id => h(state.players[id])).join(' и ');
 const splitScore = value => /^\d{1,2}$/.test(value) && Number(value) <= game.totalPoints
   ? Number(value) : null;
@@ -43,8 +43,7 @@ const resting = (state, round) => {
 
 function setup() {
   const count = data.players.length;
-  const valid = count >= 4;
-  const rounds = valid ? game.rotation(count) * data.cycles : 0;
+  const valid = count >= 4 && readRoundCount(data.roundCount) !== null;
   const roster = data.players.map((name, index) => '<li><span>' + h(name) + '</span>' +
     action('remove-' + index, '×', 'remove', 'aria-label="Удалить ' + h(name) + '"') + '</li>').join('');
 
@@ -64,10 +63,13 @@ function setup() {
     <section class="panel">
       <h2>Настройки игры</h2>
       <div class="settings">
-        <label>Полных ротаций<select name="cycles">${[1, 2, 3].map(value => option(value, value, data.cycles)).join('')}</select></label>
+        <label>Количество раундов
+          <input id="initial-round-count" inputmode="numeric" autocomplete="off" placeholder="Например, 7"
+            aria-describedby="round-note" value="${h(data.roundCount)}">
+        </label>
         <p>21 очко на обе пары</p>
       </div>
-      <p class="note" id="round-note">${valid ? 'Всего раундов — ' + rounds + '. У каждого игрока — ' + (rounds * 4 / count) + '.' : 'Добавьте минимум четырёх игроков. На корт выходят две пары.'}</p>
+      <p class="note" id="round-note">Введите целое число от 1 до ${game.maxRounds}.</p>
     </section>
     ${action('start', 'Провести жеребьёвку', 'primary wide', valid ? '' : 'disabled')}
   `;
@@ -173,18 +175,15 @@ app.addEventListener('submit', event => {
   app.querySelector('#player').focus({ preventScroll: true });
 });
 
-app.addEventListener('change', event => {
-  if (event.target.name !== 'cycles') return;
-  data.cycles = Number(event.target.value);
-  save();
-  if (event.target.name === 'cycles' && data.players.length >= 4) {
-    const rounds = game.rotation(data.players.length) * data.cycles;
-    app.querySelector('#round-note').textContent =
-      'Всего раундов — ' + rounds + '. У каждого игрока — ' + rounds * 4 / data.players.length + '.';
-  }
-});
-
 app.addEventListener('input', event => {
+  if (event.target.id === 'initial-round-count') {
+    data.roundCount = event.target.value;
+    const invalid = readRoundCount(data.roundCount) === null;
+    event.target.setAttribute('aria-invalid', String(invalid && data.roundCount !== ''));
+    app.querySelector('[data-action="start"]').disabled = data.players.length < 4 || invalid;
+    save();
+    return;
+  }
   if (event.target.id !== 'first-score') return;
   const value = splitScore(event.target.value);
   app.querySelector('#second-score').value = value === null ? '—' : game.totalPoints - value;
@@ -209,7 +208,9 @@ app.addEventListener('click', event => {
   let focus = name;
   if (name.startsWith('remove-')) data.players.splice(Number(name.slice(7)), 1);
   else if (name === 'start') {
-    data.session = game.create(data.players, data.cycles);
+    const count = readRoundCount(data.roundCount);
+    if (count === null || data.players.length < 4) return;
+    data.session = game.create(data.players, count);
     focus = tab = 'score';
   } else if (['score', 'table', 'schedule'].includes(name)) {
     tab = name;
@@ -226,7 +227,7 @@ app.addEventListener('click', event => {
   } else if (name === 'reset') {
     if (!window.confirm('Начать новую игру? Счёт и результаты текущей игры будут удалены. Список игроков сохранится.')) return;
     data.session = null;
-    focus = 'start';
+    data.roundCount = '';
   } else return;
   save();
   render(focus);

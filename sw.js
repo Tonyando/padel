@@ -1,11 +1,13 @@
 'use strict';
 
-const cacheName = 'padel-club-app-v2';
+const cacheName = 'padel-club-app-v3';
 const appFiles = ['./', './index.html', './style.css', './game.js', './app.js', './app.webmanifest', './icon-192.png', './icon-512.png'];
 const appUrls = new Set(appFiles.map(file => new URL(file, self.registration.scope).href));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(appFiles)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(cacheName)
+    .then(cache => cache.addAll(appFiles.map(file => new Request(file, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
