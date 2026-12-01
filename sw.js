@@ -1,7 +1,7 @@
 'use strict';
 
-const cacheName = 'padel-club-app-v4';
-const appFiles = ['./', './index.html', './style.css', './game.js', './app.js', './app.webmanifest', './icon-192.png', './icon-512.png', './court.webp'];
+const cacheName = 'padel-club-app-v5';
+const appFiles = ['./', './index.html', './rules.html', './style.css', './game.js', './app.js', './app.webmanifest', './icon-192.png', './icon-512.png', './court.webp'];
 const appUrls = new Set(appFiles.map(file => new URL(file, self.registration.scope).href));
 
 self.addEventListener('install', event => {
