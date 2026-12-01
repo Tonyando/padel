@@ -11,7 +11,7 @@ permissions:
 jobs:
   simulator:
     name: Build and verify iOS simulator app
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -26,16 +26,14 @@ jobs:
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/padel-build" CODE_SIGNING_ALLOWED=NO build
       - name: Check packaged resources and open app in an iPhone simulator
-        timeout-minutes: 5
         run: |
           app="$RUNNER_TEMP/padel-build/Build/Products/Debug-iphonesimulator/PadelClub.app"
           for file in index.html app.js game.js backup.js rules.html style.css court.webp; do
             test -s "$app/Offline/$file"
           done
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for _, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) for d in ds if d.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone")))')
-          echo "Starting iPhone simulator $device"
-          xcrun simctl boot "$device"
-          python3 ios/Tests/install_simulator.py "$device" "$app"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
           xcrun simctl launch "$device" io.github.tonyando.padelclub
           sleep 5
           xcrun simctl io "$device" screenshot "$RUNNER_TEMP/padel-ios.png"
