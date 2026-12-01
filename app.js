@@ -44,34 +44,41 @@ const resting = (state, round) => {
 function setup() {
   const count = data.players.length;
   const valid = count >= 4 && readRoundCount(data.roundCount) !== null;
-  const roster = data.players.map((name, index) => '<li><span>' + h(name) + '</span>' +
+  const roster = data.players.map((name, index) => '<li><span class="player-avatar" aria-hidden="true">' +
+    h(Array.from(name)[0].toLocaleUpperCase('ru')) + '</span><span class="player-name">' + h(name) + '</span>' +
     action('remove-' + index, '×', 'remove', 'aria-label="Удалить ' + h(name) + '"') + '</li>').join('');
 
   return `
-    <section class="hero"><span class="court" aria-hidden="true"></span>
-      <h1>Падел Клуб</h1><p>Жеребьёвка и счёт для одного корта.</p>
+    <section class="hero">
+      <div class="hero-copy"><h1>Падел <span>Американо</span></h1>
+        <p>Жеребьёвка и счёт для одного корта.</p></div>
+      <img class="court-photo" src="./court.webp" alt="" width="960" height="640" fetchpriority="high">
     </section>
-    <section class="panel">
-      <div class="heading"><h2>Игроки</h2><span class="muted">${count} / минимум 4</span></div>
-      <form class="entry" id="entry">
-        <input id="player" aria-label="Имя игрока" placeholder="Имя игрока" maxlength="40" required autocomplete="off">
-        <button class="primary" type="submit">Добавить</button>
-      </form>
-      <p class="error" id="error" role="status"></p>
-      <ul class="roster">${roster}</ul>
-    </section>
-    <section class="panel">
-      <h2>Настройки игры</h2>
-      <div class="settings">
-        <label>Количество раундов
+    <div class="setup-grid">
+      <section class="panel roster-panel">
+        <div class="heading"><h2>Игроки</h2><span class="badge">${count} · минимум 4</span></div>
+        <form class="entry" id="entry">
+          <label for="player">Имя игрока</label>
+          <div class="entry-row">
+            <input id="player" placeholder="Например, Анна" maxlength="40" required autocomplete="off">
+            <button class="quiet" type="submit">Добавить</button>
+          </div>
+        </form>
+        <p class="error" id="error" role="status"></p>
+        <ul class="roster">${roster}</ul>
+      </section>
+      <section class="panel settings-panel">
+        <h2>Настройки игры</h2>
+        <div class="settings">
+          <label for="initial-round-count">Количество раундов</label>
           <input id="initial-round-count" inputmode="numeric" autocomplete="off" placeholder="Например, 7"
             aria-describedby="round-note" value="${h(data.roundCount)}">
-        </label>
-        <p>21 очко на обе пары</p>
-      </div>
-      <p class="note" id="round-note">Введите целое число от 1 до ${game.maxRounds}.</p>
-    </section>
-    ${action('start', 'Провести жеребьёвку', 'primary wide', valid ? '' : 'disabled')}
+          <p class="note" id="round-note">От 1 до ${game.maxRounds} раундов.</p>
+        </div>
+        <p class="match-rule"><strong>21</strong> очко на обе пары в каждом раунде</p>
+        ${action('start', 'Провести жеребьёвку', 'primary wide', valid ? '' : 'disabled')}
+      </section>
+    </div>
   `;
 }
 
@@ -81,14 +88,13 @@ function score(state) {
     const title = state.ended ? 'Игра окончена' : 'Все раунды сыграны';
     const detail = state.ended ? 'Сыграно раундов — ' + state.index + '.' :
       'Добавьте раунды или закончите игру, чтобы увидеть итоги.';
-    return '<section class="hero"><span class="court" aria-hidden="true"></span><h1>' + title +
-      '</h1><p>' + detail + '</p></section>';
+    return '<section class="panel completion"><h1>' + title + '</h1><p class="note">' + detail + '</p></section>';
   }
 
   const bench = resting(state, round);
   return `
     <h1>Счёт</h1>
-    <div class="meta"><span>Раунд ${state.index + 1} из ${state.rounds.length}</span><span>21 очко на обе пары</span></div>
+    <div class="meta"><span class="badge">Раунд ${state.index + 1} из ${state.rounds.length}</span><span>21 очко на обе пары</span></div>
     <form id="round-score">
       <div class="teams">
         <article class="side">
@@ -135,6 +141,7 @@ function schedule(state) {
 
 function render(focusAction) {
   const state = data.session;
+  app.classList.toggle('match', Boolean(state));
   app.innerHTML = state
     ? '<nav class="tab-strip" aria-label="Разделы игры">' +
       [['score', 'Счёт'], ['table', 'Таблица'], ['schedule', 'Расписание']]
