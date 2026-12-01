@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Жеребьёвка и счёт для одного падел-корта">
+  <title>Падел Клуб</title>
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./game.js"></script>
+  <script defer src="./backup.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span><strong>Падел Клуб</strong></div>
+    <div class="account-actions">
+      <button class="quiet" type="button" id="help">Как играть</button>
+    </div>
+  </header>
+  <main id="app"></main>
+  <p id="native-storage-warning" class="error backup-status" role="alert"></p>
+  <input id="backup-file" type="file" accept=".json,application/json" hidden>
+  <p id="backup-status" class="note backup-status" role="status"></p>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button class="quiet close" aria-label="Закрыть">✕</button></form>
+    <h2 id="guide-title">Как играть</h2>
+    <ol>
+      <li>Укажите дату игры, добавьте от четырёх игроков, введите количество раундов и запустите жеребьёвку.</li>
+      <li>В каждом раунде две пары играют, остальные отдыхают. Приложение распределяет игры максимально равномерно.</li>
+      <li>Сыграйте столько розыгрышей, сколько очков выбрали на раунд. Введите итог пары 1, и приложение рассчитает очки пары 2.</li>
+      <li>Сохраните результат раунда. Каждый игрок получит очки своей пары.</li>
+      <li>Если нужно, добавьте раунды. Нажмите «Закончить игру», чтобы увидеть итоговую таблицу.</li>
+    </ol>
+    <p><a href="./rules.html">Правила падела с иллюстрациями</a></p>
+  </dialog>
+  <dialog id="extra-rounds" aria-labelledby="extra-title">
+    <form method="dialog"><button class="quiet close" aria-label="Закрыть">✕</button></form>
+    <h2 id="extra-title">Добавить раунды</h2>
+    <form id="extra-form">
+      <label class="round-count-label" for="round-count">Сколько раундов добавить</label>
+      <input id="round-count" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required>
+      <button class="primary wide" type="submit">Добавить в расписание</button>
+    </form>
+  </dialog>
+</body>
+</html>
