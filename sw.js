@@ -1,97 +1,45 @@
 'use strict';
 
-const scope = new URL(self.registration.scope);
-const endpoint = 'https://padel-klub-team.richdune64.chatgpt.site/api/team-package';
-const loginCache = 'padel-login-shell-v1';
-const gameCache = 'padel-github-game-v1';
-const sessionKey = new URL('.team-session', scope);
-const routes = ['index.html', 'rules.html', 'style.css', 'game.js', 'backup.js', 'app.js',
-  'app.webmanifest', 'icon-192.png', 'icon-512.png', 'court.webp'];
-const loginPages = ['', 'index.html', 'signin.js'];
-const responseHeaders = {
-  'X-Content-Type-Options': 'nosniff',
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-};
+const cacheName = 'padel-public-v1';
+const scope = self.registration.scope;
+const paths = ['./', './index.html', './rules.html', './app.js', './game.js', './backup.js',
+  './style.css', './app.webmanifest', './court.webp', './icon-192.png', './icon-512.png'];
+const appUrls = new Set(paths.map(path => new URL(path, scope).href));
+
+async function precache() {
+  const files = await Promise.all([...appUrls].map(async url => {
+    const current = new URL(url);
+    current.searchParams.set('v', cacheName);
+    const response = await fetch(current, { cache: 'reload' });
+    if (!response.ok) throw new Error('Offline asset is unavailable');
+    if ((url === scope || url.endsWith('/index.html')) &&
+        !(await response.clone().text()).includes('<main id="app"></main>')) {
+      throw new Error('The public app shell is unavailable');
+    }
+    return [url, response];
+  }));
+  const cache = await caches.open(cacheName);
+  await Promise.all(files.map(([url, response]) => cache.put(url, response)));
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(loginCache).then(cache => cache.addAll(
-    ['', 'signin.js'].map(path => new Request(new URL(path, scope), { cache: 'reload' }))
-  )).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => key.startsWith('padel-club-app-') || key.startsWith('padel-login-shell-') && key !== loginCache)
+    .filter(key => key !== cacheName && (
+      key.startsWith('padel-public-') || key.startsWith('padel-club-app-') ||
+      key.startsWith('padel-github-game-') || key.startsWith('padel-login-shell-')
+    ))
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-async function authorize(phrase) {
-  const request = await fetch(endpoint, {
-    method: 'POST',
-    credentials: 'omit',
-    body: new URLSearchParams({ phrase })
-  });
-  if (!request.ok) return request.status;
-  const { assets, expires } = await request.json();
-  if (!Number.isSafeInteger(expires) || expires * 1000 <= Date.now() ||
-      !assets || !routes.every(path => Array.isArray(assets['/' + path]))) return 502;
-
-  const cache = await caches.open(gameCache);
-  for (const path of routes) {
-    const [type, content] = assets['/' + path];
-    const bytes = Uint8Array.from(atob(content), character => character.charCodeAt(0));
-    await cache.put(new URL(path, scope), new Response(bytes, {
-      headers: { ...responseHeaders, 'Content-Type': type }
-    }));
-  }
-  await cache.put(sessionKey, new Response(String(expires)));
-  return 200;
-}
-
-self.addEventListener('message', event => {
-  const reply = event.ports[0];
-  if (!reply || !event.source?.url?.startsWith(scope.href)) return;
-  if (event.data?.type === 'team-check') {
-    reply.postMessage(200);
-  } else if (event.data?.type === 'team-login' && typeof event.data.phrase === 'string') {
-    event.waitUntil(authorize(event.data.phrase).then(
-      result => reply.postMessage(result),
-      () => reply.postMessage(503)
-    ));
-  }
-});
-
-async function signedInResponse(path) {
-  if (!(await caches.has(gameCache))) return undefined;
-  const cache = await caches.open(gameCache);
-  const marker = await cache.match(sessionKey);
-  if (!marker || Number(await marker.text()) * 1000 <= Date.now()) return undefined;
-  return cache.match(new URL(path || 'index.html', scope));
-}
-
-async function serve(request, path) {
-  const gamePage = await signedInResponse(path);
-  if (gamePage) return gamePage;
-  if (!loginPages.includes(path)) {
-    if (request.mode === 'navigate') return Response.redirect(scope.href, 303);
-    return new Response(null, { status: 401 });
-  }
-  try {
-    return await fetch(request);
-  } catch {
-    const cache = await caches.open(loginCache);
-    return (await cache.match(new URL(path === 'index.html' ? '' : path, scope))) || Response.error();
-  }
-}
 
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
-  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
-  const path = url.pathname.slice(scope.pathname.length);
-  if (request.method === 'POST' && path === 'logout') {
-    event.respondWith(caches.delete(gameCache).then(() => Response.redirect(scope.href, 303)));
-  } else if (request.method === 'GET' && (loginPages.includes(path) || routes.includes(path))) {
-    event.respondWith(serve(request, path));
-  }
+  url.search = '';
+  if (request.method !== 'GET' || !appUrls.has(url.href)) return;
+  event.respondWith(caches.open(cacheName).then(cache =>
+    cache.match(url.href).then(response => response || fetch(request))));
 });
