@@ -4,97 +4,195 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f5ee">
-  <meta name="description" content="Подача, приём, стекло и аут в паделе. Правила с примерами и схемами.">
+  <meta name="description" content="Правила падела в схемах. Корт, подача, приём, стекло, аут, счёт и американо.">
   <title>Правила падела · Падел Клуб</title>
   <link rel="icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./rules.css">
 </head>
-<body>
+<body class="rules-page">
   <header class="top">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span><strong>Падел Клуб</strong></div>
     <a class="quiet back-link" href="./">На главную</a>
   </header>
-  <main class="match rules">
-    <h1>Правила падела</h1>
-    <nav class="rules-nav" aria-label="Разделы правил">
-      <a href="#serve">Подача</a><a href="#receive">Приём</a><a href="#walls">Стекло и аут</a><a href="#americano">Американо</a>
+  <main class="rulebook" id="top">
+    <section class="book-cover" aria-labelledby="book-title">
+      <div class="cover-copy">
+        <p class="book-kicker">Справочник игрока</p>
+        <h1 id="book-title">Правила<br><em>падела</em></h1>
+        <p class="book-intro">Как подавать, играть от стекла и разбирать спорные мячи. Схемы и примеры для игры на корте.</p>
+        <a class="cover-source" href="https://www.padelfip.com/wp-content/uploads/2025/12/FIP_Rules-of-Padel-1.pdf">Правила FIP · редакция 2026 <span aria-hidden="true">↗</span></a>
+      </div>
+      <figure class="cover-figure">
+        <svg viewBox="0 0 560 390" role="img" aria-labelledby="cover-diagram-title">
+          <title id="cover-diagram-title">Вид сверху. Корт 20 на 10 метров, сетка посередине, по два игрока на каждой половине.</title>
+          <defs>
+            <pattern id="blueprint-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#afcfb3" stroke-opacity=".13"/></pattern>
+          </defs>
+          <rect width="560" height="390" fill="#18382d"/>
+          <rect width="560" height="390" fill="url(#blueprint-grid)"/>
+          <rect x="76" y="95" width="400" height="200" rx="3" fill="#274b3e" stroke="#91b59f" stroke-width="2"/>
+          <path d="M137 96v198m278-198v198M133 195h286" fill="none" stroke="#cfddc7" stroke-width="2"/>
+          <path d="M276 88v214" stroke="#e8f4dc" stroke-width="4"/>
+          <path d="M76 83V51m400 32V51M76 61h172m56 0h172M76 61l7-4m-7 4 7 4m393-4-7-4m7 4-7 4M490 95h36m-36 200h36m-13-200v68m0 64v68m0-200-4 7m4-7 4 7m-4 193-4-7m4 7 4-7" fill="none" stroke="#9fbca9"/>
+          <g class="diagram-type" fill="#e1eddb" font-size="21" text-anchor="middle">
+            <text x="276" y="68">20 м</text><text x="514" y="202">10 м</text>
+          </g>
+          <g fill="#e3ee9c"><circle cx="180" cy="145" r="13"/><circle cx="205" cy="243" r="13"/></g>
+          <g fill="none" stroke="#e3ee9c" stroke-width="2.5"><circle cx="372" cy="145" r="12"/><circle cx="347" cy="243" r="12"/></g>
+          <g fill="#254338"><circle cx="180" cy="145" r="3"/><circle cx="205" cy="243" r="3"/></g>
+          <path d="M276 302v23" stroke="#8daf9b"/>
+          <text x="276" y="350" class="diagram-type" fill="#c7ddca" font-size="20" text-anchor="middle">Сетка</text>
+        </svg>
+        <figcaption class="cover-legend"><span><i></i> Пара 1</span><span><i></i> Пара 2</span></figcaption>
+      </figure>
+    </section>
+
+    <nav class="chapter-nav" aria-label="Разделы правил">
+      <a href="#court">Корт</a><a href="#serve">Подача</a><a href="#receive">Приём</a>
+      <a href="#walls">Стекло и аут</a><a href="#score">Очко и счёт</a><a href="#americano">Американо</a>
     </nav>
 
-    <section class="panel" id="serve">
-      <h2>Подача по диагонали</h2>
-      <figure class="rule-figure">
-        <svg class="serve-diagram" viewBox="0 0 300 270" role="img"
-          aria-label="Вид сверху. Подающий стоит справа за линией подачи. Первый отскок мяча после сетки происходит в дальнем левом квадрате.">
-          <rect x="57" y="12" width="186" height="246" rx="8" fill="#e6ecdc" stroke="#244b3b" stroke-width="2"/>
-          <path d="M58 127V55h92v72Z" fill="#b9d1ab"/>
-          <path d="M57 55H243M57 215H243M150 55V215" fill="none" stroke="#56705e" stroke-width="2"/>
-          <path d="M150 215v43" stroke="#56705e" stroke-dasharray="4 4" stroke-width="2"/>
-          <path d="M51 135H249" stroke="#244b3b" stroke-width="4"/>
-          <path d="M206 236L106 89m0 0 3 17m-3-17 16 7" fill="none" stroke="#244b3b" stroke-width="3"
-            stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="206" cy="236" r="13" fill="#244b3b"/>
-          <circle cx="105" cy="88" r="13" fill="#244b3b"/>
-          <text x="206" y="241" fill="#fff" text-anchor="middle" font-size="13">1</text>
-          <text x="105" y="93" fill="#fff" text-anchor="middle" font-size="13">2</text>
-          <text x="8" y="140" fill="#244b3b" font-size="12">сетка</text>
-        </svg>
-        <figcaption><strong>1.</strong> Подающий справа за линией. <strong>2.</strong> Первый отскок в квадрате по диагонали.</figcaption>
-      </figure>
-      <ol class="rule-list">
-        <li>Начинайте справа от воображаемого продолжения центральной линии. На следующем розыгрыше подавайте слева и дальше чередуйте стороны.</li>
-        <li>Оставайтесь за линией подачи. Ступнями нельзя касаться линии подачи или продолжения центральной линии.</li>
-        <li>Дайте мячу отскочить от пола на вашей стороне подачи. Ударьте по нему на уровне пояса или ниже. В момент удара минимум одна нога должна быть на земле.</li>
-        <li>Направьте мяч через сетку в противоположный квадрат. Линия этого квадрата входит в него.</li>
-      </ol>
-      <p class="rule-example"><strong>Ошибка подачи.</strong> Мяч впервые отскочил вне квадрата, вы наступили на линию подачи или ударили выше пояса. После первой ошибки есть вторая подача. Две ошибки подряд дают очко соперникам.</p>
+    <section class="chapter" id="court">
+      <header class="chapter-head"><h2>Корт и игроки</h2><p>Разметка нужна прежде всего для подачи. Стекло и решётка влияют на розыгрыш по-разному.</p></header>
+      <div class="metric-board" aria-label="Размеры корта и сетки">
+        <div><strong>20 × 10<small> м</small></strong><span>Внутренние размеры корта</span></div>
+        <div><strong>6,95<small> м</small></strong><span>От сетки до линии подачи</span></div>
+        <div><strong>88 / 92<small> см</small></strong><span>Высота сетки в центре и у краёв</span></div>
+      </div>
+      <dl class="rule-grid">
+        <div><dt>Кто где стоит</dt><dd>На каждой половине по два игрока. Принимающий, его напарник и напарник подающего могут выбрать любую позицию на своей половине.</dd></div>
+        <div><dt>Четыре квадрата подачи</dt><dd>На каждой половине центральная линия делит зону между сеткой и линией подачи на два квадрата. За линией подачи начинается задняя зона.</dd></div>
+        <div><dt>Ограждение</dt><dd>По торцам корта расположены стенки, обычно стеклянные. Боковое ограждение сочетает стенки и металлическую решётку. Для подачи важно, какой поверхности коснулся мяч.</dd></div>
+        <div><dt>Перед первой подачей</dt><dd>Жребий определяет право выбрать подачу, приём или сторону корта. Перед игрой наденьте страховочный шнур ракетки на запястье.</dd></div>
+      </dl>
     </section>
 
-    <section class="panel" id="receive">
-      <h2>Как принять подачу</h2>
-      <ul class="rule-list">
-        <li>Дождитесь первого отскока в квадрате. Верните мяч до второго отскока от пола.</li>
-        <li>После отскока в квадрате мяч попал в стекло. Подача в игре, мяч можно вернуть от стекла.</li>
-        <li>После отскока в квадрате мяч попал в металлическую решётку до второго отскока. Это ошибка подачи.</li>
-        <li>Мяч задел сетку при подаче и правильно попал в квадрат. Если до второго отскока он не попал в решётку, повторите ту же попытку подачи.</li>
-      </ul>
-      <p class="rule-example"><strong>Пример.</strong> Вторая подача задела сетку и правильно приземлилась. Повторяется вторая подача.</p>
-    </section>
-
-    <section class="panel" id="walls">
-      <h2>Когда мяч в игре, а когда аут</h2>
-      <div class="rule-examples">
-        <figure class="rule-figure">
-          <svg viewBox="0 0 205 92" role="img" aria-label="Мяч отскакивает от пола и затем касается стенки соперника.">
-            <path d="M9 72H184V12" fill="none" stroke="#56705e" stroke-width="3"/>
-            <path d="M19 22L89 72L184 29" fill="none" stroke="#244b3b" stroke-width="3"/>
-            <circle cx="89" cy="72" r="7" fill="#244b3b"/><circle cx="184" cy="29" r="5" fill="#244b3b"/>
+    <section class="chapter" id="serve">
+      <header class="chapter-head"><h2>Подача по диагонали</h2><p>В начале гейма подавайте справа. После каждого разыгранного очка меняйте сторону подачи.</p></header>
+      <div class="chapter-split">
+        <figure class="tactical-board">
+          <svg viewBox="0 0 450 302" role="img" aria-labelledby="serve-title">
+            <title id="serve-title">Две схемы. Из правой задней зоны мяч летит в левый по схеме квадрат за сеткой, из левой — в правый.</title>
+            <defs>
+              <pattern id="serve-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#6b977e" stroke-opacity=".25"/></pattern>
+              <g id="serve-court">
+                <rect width="102" height="204" rx="2" fill="#274b3e" stroke="#9cbda9"/>
+                <rect width="102" height="204" fill="url(#serve-grid)"/>
+              </g>
+              <path id="serve-lines" d="M0 31h102M0 173h102M51 31v142" fill="none" stroke="#a9c5ad" stroke-width="1.5"/>
+              <path id="serve-ends" d="M51 173v31M51 0v31" fill="none" stroke="#a9c5ad" stroke-width="1.5" stroke-dasharray="4 4"/>
+            </defs>
+            <use href="#serve-court" x="61" y="27"/><use href="#serve-court" x="287" y="27"/>
+            <path d="M62 59h50v69H62zM338 59h50v69h-50z" fill="#6a8f64"/>
+            <path d="M112 202h50v28h-50zM288 202h50v28h-50z" fill="#3b604b"/>
+            <use href="#serve-lines" x="61" y="27"/><use href="#serve-lines" x="287" y="27"/>
+            <use href="#serve-ends" x="61" y="27"/><use href="#serve-ends" x="287" y="27"/>
+            <path d="M54 129h116m110 0h116" stroke="#e0ebdc" stroke-width="3"/>
+            <path d="M140 216 85 94m0 0 13 10m-13-10-1 16m225 106 54-122m0 0-13 10m13-10 1 16" fill="none" stroke="#e3ee9c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <g fill="#e3ee9c"><circle cx="140" cy="216" r="9"/><circle cx="309" cy="216" r="9"/></g>
+            <g fill="#18382d"><circle cx="140" cy="216" r="3"/><circle cx="309" cy="216" r="3"/></g>
+            <g class="diagram-type" fill="#edf4e6" font-size="23" text-anchor="middle"><text x="112" y="271">Справа</text><text x="338" y="271">Слева</text></g>
           </svg>
-          <figcaption><strong>В игре.</strong> Сначала пол соперника, потом его стекло или решётка.</figcaption>
+          <figcaption>Точка показывает позицию подающего. Выделен квадрат первого отскока у соперника.</figcaption>
         </figure>
-        <figure class="rule-figure">
-          <svg viewBox="0 0 205 92" role="img" aria-label="Мяч ударяется о стенку соперника до отскока от пола.">
-            <path d="M9 72H184V12" fill="none" stroke="#56705e" stroke-width="3"/>
-            <path d="M19 25L184 42" fill="none" stroke="#9c2c22" stroke-width="3"/>
-            <path d="M178 36l12 12m0-12-12 12" stroke="#9c2c22" stroke-width="3"/>
+        <dl class="rule-grid rule-stack">
+          <div><dt>Стойте за линией</dt><dd>До удара ступнями нельзя касаться линии подачи, её зоны перед собой или воображаемого продолжения центральной линии. Оставайтесь на выбранной стороне.</dd></div>
+          <div><dt>Дайте мячу отскочить</dt><dd>До удара мяч должен отскочить от пола в вашей зоне подачи. Он не должен пересечь линию подачи или воображаемую центральную линию до удара.</dd></div>
+          <div><dt>Удар на уровне пояса или ниже</dt><dd>В момент контакта хотя бы одна нога должна быть на земле. Подавайте, когда принимающий готов.</dd></div>
+          <div><dt>Цельтесь в противоположный квадрат</dt><dd>Линия квадрата входит в него. Ошибка первой подачи даёт вторую попытку с той же стороны. Две ошибки подряд отдают очко соперникам.</dd></div>
+        </dl>
+      </div>
+      <aside class="book-callout"><strong>Ошибка или повтор?</strong> Промах при попытке удара — ошибка. Если мяч задел сетку или стойку и отскочил в правильном квадрате, повторите ту же попытку, если до второго отскока он не попал в решётку.</aside>
+    </section>
+
+    <section class="chapter" id="receive">
+      <header class="chapter-head"><h2>Приём подачи</h2><p>После подачи сначала должен быть отскок. Дальше решение зависит от того, куда пошёл мяч.</p></header>
+      <div class="decision-board" aria-label="Три ситуации при приёме подачи">
+        <div class="decision"><span class="decision-tag">В игре</span><div class="decision-path"><strong>Отскок</strong><span aria-hidden="true">→</span><strong>Стекло</strong></div><p>После попадания в квадрат можно вернуть мяч от стекла до второго отскока.</p></div>
+        <div class="decision decision-fault"><span class="decision-tag">Ошибка подачи</span><div class="decision-path"><strong>Отскок</strong><span aria-hidden="true">→</span><strong>Решётка</strong></div><p>Если решётка была до второго отскока, подача ошибочная.</p></div>
+        <div class="decision decision-let"><span class="decision-tag">Повтор подачи</span><div class="decision-path"><strong>Сетка</strong><span aria-hidden="true">→</span><strong>Квадрат</strong></div><p>При правильном отскоке и без касания решётки до второго отскока повторяют текущую попытку.</p></div>
+      </div>
+      <dl class="rule-grid">
+        <div><dt>Не принимайте с лёта</dt><dd>Принимающий ждёт первого отскока в квадрате и отбивает мяч до второго. Если подача попала в принимающего или его ракетку до отскока, очко получает подающая пара.</dd></div>
+        <div><dt>Принимает игрок по диагонали</dt><dd>В стандартном матче пара выбирает очередность приёма в начале сета. Принимающие чередуются по очкам и сохраняют порядок до конца сета.</dd></div>
+        <div><dt>Принимающий не готов</dt><dd>Подачу повторяют, если принимающий действительно не был готов. После попытки отбить мяч ссылаться на неготовность нельзя.</dd></div>
+        <div><dt>Мяч уходит прямо через дверь</dt><dd>Если после правильного отскока подачи мяч сразу вышел через проём, а игра за пределами этого корта запрещена, это ошибка подачи.</dd></div>
+      </dl>
+    </section>
+
+    <section class="chapter" id="walls">
+      <header class="chapter-head"><h2>Стекло, решётка и аут</h2><p>Следите за первым касанием на стороне соперника. При обычном ударе мяч должен сначала попасть в пол, если соперник не сыграл с лёта.</p></header>
+      <div class="flight-grid">
+        <figure class="flight-board">
+          <div class="flight-copy"><span class="decision-tag">В игре</span><h3>Сначала пол</h3></div>
+          <svg viewBox="0 0 340 162" role="img" aria-labelledby="good-flight">
+            <title id="good-flight">Мяч сначала отскакивает от пола, затем касается стены соперника.</title>
+            <path d="M23 124h284V28" fill="none" stroke="#789584" stroke-width="2"/>
+            <path d="M23 134h284M317 124V28" stroke="#d2ded0"/>
+            <path d="M37 41 Q93 63 139 124 Q208 62 306 68" fill="none" stroke="#315b45" stroke-width="4" stroke-linecap="round"/>
+            <path d="m291 60 15 8-16 5" fill="none" stroke="#315b45" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="139" cy="124" r="9" fill="#587c52" stroke="#f7faf1" stroke-width="2"/>
+            <text x="139" y="153" fill="#355845" text-anchor="middle" class="diagram-type" font-size="16">Первый отскок</text>
           </svg>
-          <figcaption><strong>Аут.</strong> Мяч первым делом попал в чужое стекло или решётку.</figcaption>
+          <figcaption>Пол соперника → его стекло или решётка. Мяч можно вернуть до второго отскока от пола.</figcaption>
+        </figure>
+        <figure class="flight-board flight-fault">
+          <div class="flight-copy"><span class="decision-tag">Аут</span><h3>Сначала стена</h3></div>
+          <svg viewBox="0 0 340 162" role="img" aria-labelledby="bad-flight">
+            <title id="bad-flight">Мяч летит прямо в стену или решётку соперника без отскока от пола.</title>
+            <path d="M23 124h284V28" fill="none" stroke="#a88374" stroke-width="2"/>
+            <path d="M23 134h284M317 124V28" stroke="#d9c3b9"/>
+            <path d="M37 48 Q165 42 306 84" fill="none" stroke="#a4503e" stroke-width="4" stroke-linecap="round"/>
+            <path d="m293 73 13 11-16 3m11-8 12 12m0-12-12 12" fill="none" stroke="#a4503e" stroke-width="3" stroke-linecap="round"/>
+            <text x="258" y="153" fill="#824635" text-anchor="middle" class="diagram-type" font-size="16">Отскока не было</text>
+          </svg>
+          <figcaption>Чужое стекло или решётка до отскока на стороне соперника. Очко теряет ударившая пара.</figcaption>
         </figure>
       </div>
-      <ul class="rule-list">
-        <li>Во время розыгрыша можно играть с лёта. Сетку можно задеть мячом, если после неё мяч отскочит на стороне соперника.</li>
-        <li>Если мяч улетел за ограждение без отскока на стороне соперника, это аут.</li>
-        <li>Можно ударить через своё стекло, если мяч затем отскочит на стороне соперника. При своём ударе попадание в свою решётку или пол означает проигрыш очка.</li>
-        <li>Очко проиграно, если мяч отскочил на вашей стороне дважды или если вы, ваша ракетка либо одежда коснулись сетки во время розыгрыша.</li>
-        <li>Если мяч после правильного отскока перелетел ограждение, удар засчитывается. Мяч, вышедший через дверь или над боковой стеной, можно вернуть, если на корте разрешена игра за его пределами.</li>
-      </ul>
+      <dl class="rule-grid">
+        <div><dt>Возврат через своё стекло</dt><dd>Вы можете ударить мяч в свою стенку, если затем он перелетит сетку и правильно войдёт в игру на половине соперника. Если после вашего удара мяч коснулся своей решётки или пола, вы теряете очко.</dd></div>
+        <div><dt>Сетка во время розыгрыша</dt><dd>Мяч может задеть сетку или стойку и затем отскочить на стороне соперника. Розыгрыш продолжается. Если после сетки мяч сразу попал в чужую стену или решётку, очко проиграно.</dd></div>
+        <div><dt>Мяч вылетел за корт</dt><dd>Вылет без отскока у соперника — аут. Если мяч сначала правильно отскочил, вылет через заднюю стену завершает очко. Возврат через боковой проём или над боковой стеной зависит от разрешения на игру снаружи.</dd></div>
+        <div><dt>Угол между полом и стеной</dt><dd>Попадание точно в стык пола и стены считается правильным возвратом. Если мяч попал прямо в стену выше стыка, это аут.</dd></div>
+      </dl>
     </section>
 
-    <section class="panel" id="americano">
-      <h2>Как играем в американо</h2>
-      <p>Перед раундом договоритесь о порядке подачи. При создании игры выберите сумму очков на обе пары. Каждый игрок получает очки своей пары.</p>
-      <p class="rule-example"><strong>Пример.</strong> Раунд закончился 13:8. Оба игрока первой пары получат по 13 очков, оба игрока второй — по 8.</p>
+    <section class="chapter" id="score">
+      <header class="chapter-head"><h2>Очко, гейм и сет</h2><p>Во время обычного розыгрыша можно играть с лёта. Пара возвращает мяч одним ударом до второго отскока.</p></header>
+      <div class="score-ribbon" aria-label="Счёт в стандартном гейме: ноль, 15, 30, 40, гейм">
+        <span>0</span><span>15</span><span>30</span><span>40</span><strong>Гейм</strong>
+      </div>
+      <dl class="rule-grid">
+        <div><dt>Когда пара теряет очко</dt><dd>Мяч дважды отскочил на её половине, попал в игрока или его одежду, либо оба партнёра ударили по мячу. Очко также теряется, если игрок, ракетка или экипировка коснулись сетки во время розыгрыша.</dd></div>
+        <div><dt>Удар через сетку</dt><dd>Обычно дождитесь, пока мяч пересечёт сетку. При обратном отскоке, когда мяч после правильного попадания возвращается на сторону соперника, можно дотянуться за ним, если не коснуться сетки, стойки или чужого корта.</dd></div>
+        <div><dt>Что происходит при 40:40</dt><dd>В формате с преимуществом нужны два очка подряд. При Golden Point решает следующее очко. В Star Point решающее очко разыгрывают после двух возвратов к равному счёту. Применяется формат турнира.</dd></div>
+        <div><dt>Сет и тай-брейк</dt><dd>Обычно сет выигрывают с шестью геймами и разницей от двух. При 6:6 стандартный тай-брейк играют минимум до 7 очков и разницы в два. Матч обычно идёт до двух выигранных сетов.</dd></div>
+        <div><dt>Порядок подачи и смена сторон</dt><dd>Пары чередуют подачу по геймам, а партнёры соблюдают выбранный порядок. В стандартном сете стороны меняют после нечётных геймов, в тай-брейке — каждые шесть очков.</dd></div>
+        <div><dt>Когда переигрывают очко</dt><dd>Причиной может стать лопнувший мяч, посторонний мяч на корте или внезапная помеха. Остановите розыгрыш сразу. В матче с судьёй решение принимает судья.</dd></div>
+      </dl>
     </section>
-    <p class="note rules-source">Основа для правил подачи и розыгрыша — <a href="https://www.padelfip.com/wp-content/uploads/2025/12/FIP_Rules-of-Padel.pdf">официальные правила FIP, пункты 6–16</a>.</p>
+
+    <section class="chapter americano-chapter" id="americano">
+      <header class="chapter-head"><h2>Как играем в американо</h2><p>На одном корте играют две пары. Состав меняется между раундами, а зачёт ведётся для каждого игрока отдельно.</p></header>
+      <div class="americano-board" aria-label="Пример раунда на 21 очко. Пара 1 набрала 13, пара 2 набрала 8.">
+        <div><span>Пара 1</span><strong>13</strong><small>Каждому игроку</small></div>
+        <span class="versus" aria-hidden="true">:</span>
+        <div><span>Пара 2</span><strong>8</strong><small>Каждому игроку</small></div>
+        <p>21 очко разыграно</p>
+      </div>
+      <dl class="rule-grid">
+        <div><dt>Число очков — общее</dt><dd>Выберите 11, 15, 16, 21, 24 или 32 очка на обе пары. При лимите 21 и счёте 13:8 раунд окончен. При чётном лимите возможна ничья.</dd></div>
+        <div><dt>Договоритесь о подаче заранее</dt><dd>Например, передавайте подачу по кругу каждые два розыгрыша. Такой порядок удобно согласовать до начала раунда.</dd></div>
+        <div><dt>Сколько человек на площадке</dt><dd>На корт выходят четыре игрока. Остальные ждут следующего раунда. Приложение распределяет участие максимально равномерно для заданного числа раундов.</dd></div>
+        <div><dt>Как читать таблицу</dt><dd>В примере оба игрока первой пары получают по 13 очков, оба игрока второй — по 8. В зачёт идут очки всех сохранённых раундов. При равной сумме игроки делят место.</dd></div>
+      </dl>
+    </section>
+
+    <footer class="book-footer">
+      <a href="https://www.padelfip.com/wp-content/uploads/2025/12/FIP_Rules-of-Padel-1.pdf">Официальные правила FIP · PDF <span aria-hidden="true">↗</span></a>
+      <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+    </footer>
   </main>
 </body>
 </html>

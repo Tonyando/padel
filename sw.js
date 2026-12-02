@@ -1,9 +1,9 @@
 'use strict';
 
-const cacheName = 'padel-public-v1';
+const cacheName = 'padel-public-v2';
 const scope = self.registration.scope;
 const paths = ['./', './index.html', './rules.html', './app.js', './game.js', './backup.js',
-  './style.css', './app.webmanifest', './court.webp', './icon-192.png', './icon-512.png'];
+  './style.css', './rules.css', './app.webmanifest', './court.webp', './icon-192.png', './icon-512.png'];
 const appUrls = new Set(paths.map(path => new URL(path, scope).href));
 
 async function precache() {

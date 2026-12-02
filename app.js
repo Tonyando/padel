@@ -176,7 +176,7 @@ function table(state) {
 }
 
 function schedule(state) {
-  return '<h1>Расписание</h1><div class="schedule">' + state.rounds.map((round, index) => {
+  const cards = state.rounds.map((round, index) => {
     const status = index < state.index ? round.score.join(' : ') : state.ended ? 'Не сыгран' :
       index === state.index ? 'Текущий' : 'Ожидает';
     const bench = resting(state, round);
@@ -185,7 +185,15 @@ function schedule(state) {
       <small>${teamNames(state, round.teams[0])} · ${teamNames(state, round.teams[1])}</small>
       ${bench ? '<small>Отдыхают — ' + bench + '</small>' : ''}
     </article>`;
-  }).join('') + '</div>';
+  });
+  if (state.ended) return '<h1>Раунды</h1><div class="schedule">' + cards.join('') + '</div>';
+  const current = cards[state.index];
+  const other = cards.filter((_, index) => index !== state.index);
+  return '<h1>Сейчас играют</h1>' +
+    (current ? '<div class="schedule">' + current + '</div>' :
+      '<p class="note">Все запланированные раунды сыграны.</p>') +
+    (other.length ? '<h2 class="more-rounds">' + (current ? 'Другие раунды' : 'Раунды') +
+      '</h2><div class="schedule">' + other.join('') + '</div>' : '');
 }
 
 function archive() {
@@ -200,7 +208,7 @@ function archive() {
 }
 
 function match({ session, date, scoreDraft }, archived) {
-  const tabs = [['table', 'Таблица'], ['schedule', 'Расписание']];
+  const tabs = [['table', 'Таблица'], ['schedule', archived ? 'Раунды' : 'Сейчас играют']];
   if (!archived) tabs.unshift(['score', 'Счёт']);
   return '<nav class="tab-strip" aria-label="Разделы игры">' +
     tabs.map(([id, label]) => action(id, label, '', id === tab ? 'aria-current="page"' : '')).join('') +
