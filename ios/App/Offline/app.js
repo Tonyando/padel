@@ -184,7 +184,7 @@ function table(state) {
 }
 
 function schedule(state) {
-  return '<h1>Расписание</h1><div class="schedule">' + state.rounds.map((round, index) => {
+  return '<h1>' + (state.ended ? 'Раунды' : 'Сейчас играют') + '</h1><div class="schedule">' + state.rounds.map((round, index) => {
     const status = index < state.index ? round.score.join(' : ') : state.ended ? 'Не сыгран' :
       index === state.index ? 'Текущий' : 'Ожидает';
     const bench = resting(state, round);
@@ -208,7 +208,7 @@ function archive() {
 }
 
 function match({ session, date, scoreDraft }, archived) {
-  const tabs = [['table', 'Таблица'], ['schedule', 'Расписание']];
+  const tabs = [['table', 'Таблица'], ['schedule', archived ? 'Раунды' : 'Сейчас играют']];
   if (!archived) tabs.unshift(['score', 'Счёт']);
   return '<nav class="tab-strip" aria-label="Разделы игры">' +
     tabs.map(([id, label]) => action(id, label, '', id === tab ? 'aria-current="page"' : '')).join('') +
