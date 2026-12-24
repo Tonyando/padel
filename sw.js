@@ -1,6 +1,6 @@
 'use strict';
 
-const cacheName = 'padel-public-v2';
+const cacheName = 'padel-public-v3';
 const scope = self.registration.scope;
 const paths = ['./', './index.html', './rules.html', './app.js', './game.js', './backup.js',
   './style.css', './rules.css', './app.webmanifest', './court.webp', './icon-192.png', './icon-512.png'];
