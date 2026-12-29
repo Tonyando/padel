@@ -35,8 +35,15 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$app"
           xcrun simctl launch "$device" io.github.tonyando.padelclub
-          sleep 5
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/padel-ios.png"
+          for attempt in {1..18}; do
+            sleep 7
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/padel-ios.png"
+            if [ "$(stat -f%z "$RUNNER_TEMP/padel-ios.png")" -gt 100000 ]; then
+              exit 0
+            fi
+          done
+          echo "Home screen photo did not load"
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: padel-iphone-simulator
