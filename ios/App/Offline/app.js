@@ -76,20 +76,33 @@ const resting = (state, round) => {
   return game.roster(state,round).filter(id => !active.has(id)).map(i=>h(state.players[i])).join(', ');
 };
 
+function icon(key) {
+  const paths = {
+    home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+    archive:'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v6l3 2',
+    rank:'M8 21h8m-4-5v5M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 8 5 7m11-7h4q0 8-5 7',
+    book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
+    players:'M15 20v-1a6 6 0 0 0-12 0v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 1 0 0 7m7-6a3 3 0 0 1 0 6m1 4q5 1 4 6',
+    court:'M2 5h20v14H2zM12 5v14M6 5v14M18 5v14M6 12h12',
+    plus:'M4 12h16M12 4v16', info:'M12 21a9 9 0 1 0 0-18 9 9 0 1 0 0 18M12 11v5m0-9v.4'
+  };
+  return '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+}
+function dock(){
+  return '<nav class="dock" aria-label="Основное меню">'+[['home','Главная'],['archive','Мои игры'],['rank','Рейтинг']].map(([key,title])=>
+    action(key,icon(key)+title,'',screen===key?'aria-current="page"':'')).join('')+
+    '<a href="./rules.html">'+icon('book')+'Правила</a></nav>';
+}
 function home() {
-  return `
-    <section class="hero">
-      <div class="hero-copy"><h1>Падел <span>Американо</span></h1>
-        <p>Один корт · Игра без интернета</p></div>
-      <img class="court-photo" src="./court.webp" alt="" width="960" height="640" fetchpriority="high">
-    </section>
-    <div class="home-actions">
-      ${action('home-start', 'Начать игру', 'primary')}
-      ${action('resume', 'Продолжить игру', 'quiet', data.activeGames.length ? '' : 'disabled')}
-      ${action('archive', 'Мои игры')}
-    </div>
-    <p class="home-rules"><a href="./rules.html">Правила падела</a></p>
-  `;
+  const live=data.activeGames[0]?.session;
+  const day=new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  return '<div class="today">'+h(day)+'</div><h1>Американо</h1>'+
+    '<div class="facts"><span>'+icon('players')+'От 4 игроков</span><span>'+icon('court')+'1 корт</span></div>'+
+    '<div class="cover '+(live?'compact':'')+'"><img src="./racket.svg" alt="Ракетка для падела и мяч на корте"><span>BOTANIKA &nbsp; / &nbsp; PADEL CLUB</span></div>'+
+    (live ? '<div class="live"><strong>'+dateLabel(data.activeGames[0].date)+'</strong><span>Сыграно '+live.index+' из '+live.rounds.length+'</span></div>'+
+    action('resume','Продолжить игру'+icon('arrow'),'primary wide launch')+action('home-start','Новая игра','quiet wide') :
+    action('home-start','Начать игру'+icon('arrow'),'primary wide launch'));
 }
 
 function setup() {
@@ -99,7 +112,7 @@ function setup() {
     action('remove-' + index, '×', 'remove', 'aria-label="Удалить ' + h(name) + '"') + '</li>').join('');
 
   return `
-    <h1>Подготовка игры</h1>
+    <h1>Новая игра</h1>
     <div class="panel setup-date">
       <label for="game-date">Дата игры</label>
       <input id="game-date" type="date" max="9999-12-31" required value="${h(data.gameDate)}">
@@ -108,9 +121,9 @@ function setup() {
       <section class="panel roster-panel">
         <div class="heading"><h2>Игроки</h2><span class="badge">${count} · минимум 4</span></div>
         <form class="entry" id="entry">
-          <label for="player">Имя игрока</label>
+          <label for="player">Имя или список через запятую</label>
           <div class="entry-row">
-            <input id="player" placeholder="Например, Анна" maxlength="40" required autocomplete="off">
+            <input id="player" placeholder="Анна, Иван, Юля…" maxlength="400" required autocomplete="off">
             <button class="quiet" type="submit">Добавить</button>
           </div>
         </form>
@@ -123,7 +136,7 @@ function setup() {
           <label for="initial-round-count">Количество раундов</label>
           <input id="initial-round-count" inputmode="numeric" autocomplete="off" placeholder="Например, 7"
             aria-describedby="round-note" value="${h(data.roundCount)}">
-          <p class="note" id="round-note">От 1 до ${game.maxRounds} раундов.</p>
+          <p class="note" id="round-note">От 1 до ${game.maxRounds} раундов.</p><div class="presets">${[3,5,7,10,15].map(n=>action('rounds-'+n,n)).join('')}</div><p hidden></p>
         </div>
         <div class="settings">
           <label for="round-points">Очков на обе пары</label>
@@ -150,8 +163,8 @@ function score(state, scoreDraft) {
   const total = game.pointsFor(state);
   const draft = splitScore(scoreDraft, total);
   return `
-    <h1>Счёт</h1>
-    <div class="meta"><span class="badge">Раунд ${state.index + 1} из ${state.rounds.length}</span><span>Очков на обе пары — ${total}</span></div>
+    <h1>Раунд ${state.index + 1} <small>из ${state.rounds.length}</small></h1><progress aria-label="Сыграно" max="${state.rounds.length}" value="${state.index}"></progress>
+    <div class="meta"><span>Очков на обе пары — ${total}</span></div>
     <form id="round-score">
       <div class="teams">
         <article class="side">
@@ -168,7 +181,7 @@ function score(state, scoreDraft) {
       </div>
       <p class="note">Введите итог пары 1. Очки пары 2 появятся автоматически.</p>
       <p class="error" id="score-error" role="status"></p>
-      <button class="primary wide" type="submit">Сохранить результат раунда</button>
+      <button class="primary wide" type="submit">Сохранить счёт</button>
     </form>
     <section class="panel rest"><strong>Отдыхают</strong><span class="muted">${bench || 'Все игроки на корте'}</span></section>
   `;
@@ -176,7 +189,7 @@ function score(state, scoreDraft) {
 
 function table(state) {
   const rows = game.standings(state).map(row =>
-    `<tr><td>${row.place}</td><td>${h(row.name) + (game.roster(state).includes(row.id) ? '' : ' · выбыл')}</td><td>${row.played}</td><td>${row.wins}</td><td>${row.points}</td></tr>`).join('');
+    `<tr class="${row.place===1 && state.index ? 'leader' : ''}"><td>${row.place}</td><td>${h(row.name) + (game.roster(state).includes(row.id) ? '' : ' · выбыл')}</td><td>${row.played}</td><td>${row.wins}</td><td>${row.points}</td></tr>`).join('');
   return `<h1>${state.ended ? 'Итоги игры' : 'Таблица'}</h1><p class="note">Сыграно раундов — ${state.index}. При равных очках игроки делят место.</p>
     <div class="panel scroll"><table aria-label="Личный зачёт">
       <thead><tr><th scope="col">№</th><th scope="col">Игрок</th><th scope="col">Игры</th><th scope="col">Победы</th><th scope="col">Очки</th></tr></thead>
@@ -211,19 +224,23 @@ function ranking() {
     }
   }
   const sorted = [...people.values()].sort((a,b)=>b.points/b.total-a.points/a.total || b.played-a.played);
-  return '<h1>Рейтинг</h1><p class="note">Доля выигранных очков в завершённых играх на этом iPhone. Одинаковые имена объединяются.</p>' +
-    (sorted.length ? '<div class="schedule">' + sorted.map((p,i)=>'<article><div class="heading"><strong>'+ (i+1) + '. ' + h(p.name) + '</strong><span class="badge">' +
+  sorted.forEach((p,i)=>{
+    const prev=sorted[i-1];
+    p.place=prev && p.points*prev.total===prev.points*p.total ? prev.place : i+1;
+  });
+  return '<h1>Рейтинг</h1><p class="note">По доле выигранных очков. Игроки с одинаковыми именами объединяются.</p>' +
+    (sorted.length ? '<div class="schedule">' + sorted.map(p=>'<article class="'+(p.place===1?'leader':'')+'"><div class="heading"><strong>'+ p.place + '. ' + h(p.name) + '</strong><span class="badge">' +
     (100*p.points/p.total).toFixed(1).replace('.',',') + '%</span></div><small>Побед ' + p.wins + ' из ' + p.played + ' · Очки ' + p.points + ' из ' + p.total + '</small></article>').join('') + '</div>' : '<p>Здесь появятся результаты первой игры.</p>');
 }
 
 function archive() {
   const events = data.archive.map(({ date, finishedAt, session }, index) => {
     const finished = finishedAt ? '<span>Завершена ' + displayFinish.format(finishedAt) + '</span>' : '';
-    const summary = 'Игроков: ' + session.players.length + ' · Сыграно раундов: ' + session.index;
+    const summary = 'Игроков: ' + game.standings(session).length + ' · Сыграно раундов: ' + session.index;
     return '<li>' + action('event-' + index,
       '<strong>' + dateLabel(date) + '</strong><span>' + summary + '</span>' + finished, 'archive-entry') + '</li>';
   }).join('');
-  return '<h1>Мои игры</h1>' + action('rank','Рейтинг игроков','primary wide') + (events ? '<ul class="archive-list">' + events + '</ul>' :
+  return '<h1>Мои игры</h1>' + (events ? '<ul class="archive-list">' + events + '</ul>' :
     '<p class="panel archive-empty">Завершённых игр пока нет.</p>');
 }
 
@@ -240,22 +257,34 @@ function match({ session, date, scoreDraft }, archived) {
 }
 
 function render(focusAction) {
-  help.hidden = screen === 'home';
+  const mainTab=['home','archive','rank'].includes(screen);
+  document.body.dataset.view=screen;
+  help.hidden=false;
+  help.innerHTML=icon('info');
+  help.setAttribute('aria-label','Как играть');
+  const brand=document.querySelector('.brand');
+  brand.innerHTML=mainTab ? '<svg aria-hidden="true" width="39" height="30" viewBox="0 0 52 32" fill="currentColor"><path transform="translate(9 2) skewX(-17)" d="M0 0h13v28H0zM17 0h13v28H17zM34 0a14 14 0 0 1 0 28z"/></svg>Botanika' : '<button type="button" class="return">'+icon('back')+'Главная</button>';
+  if(!mainTab)brand.querySelector('button').onclick=()=>openScreen('home');
   app.classList.toggle('match', ['match', 'archive', 'event'].includes(screen));
   const views = {
     home,
-    rank: () => ranking() + action('archive','К играм','quiet wide'),
+    rank: () => ranking(),
     lineup: () => '<h1>Состав</h1><p class="note">Обновятся только раунды без счёта. Чтобы вернуть игрока, укажите прежнее имя.</p>' +
       '<section class="panel"><ul class="roster">' + lineup.map((n,i)=>'<li><span class="player-name">'+h(n)+'</span>'+action('drop-'+i,'×','remove','aria-label="Убрать '+h(n)+'"')+'</li>').join('') +
       '</ul><form id="sub"><div class="entry-row"><input required maxlength="40" aria-label="Имя" placeholder="Имя игрока"><button class="quiet">Добавить</button></div><p class="error" id="err"></p></form></section>' +
       action('apply','Сохранить состав','primary wide',lineup.length<4?'disabled':'') + action('back','Отмена','quiet wide'),
     setup: () => setup() + '<footer class="footer">' + action('home', 'На главную') + '</footer>',
     archive: () => archive() + '<footer class="footer">' + action('home', 'На главную') +
-      action('import', 'Перенести сохранённые игры') + action('export', 'Скачать сохранённые игры') + '</footer>',
+      action('import', 'Импорт игр') + action('export', 'Экспорт игр') + '</footer>',
     match: () => match(data.activeGames[0], false),
     event: () => match(data.archive[archiveIndex], true)
   };
-  app.innerHTML = views[screen]();
+  app.innerHTML = views[screen]() + (mainTab ? dock() : "");
+  if (screen==='home' && data.activeGames[0]) {
+    const live=data.activeGames[0].session;
+    const line=app.querySelector('.facts');
+    line.innerHTML='<span>'+icon('players')+'Игроков · '+game.roster(live).length+'</span><span>'+icon('court')+'До '+game.pointsFor(live)+' очков</span>';
+  }
   if (!saved && !native?.padelSave) app.insertAdjacentHTML('beforeend', '<p class="error" role="status">Устройство не сохраняет игру. Держите приложение открытым до конца встречи.</p>');
   if (focusAction) app.querySelector('[data-action="' + focusAction + '"]:not(:disabled)')?.focus({ preventScroll: true });
 }
@@ -331,13 +360,14 @@ app.addEventListener('submit', event => {
   event.preventDefault();
   const input = app.querySelector('#player');
   const name = input.value.trim().replace(/\s+/g, ' ');
-  const duplicate = data.players.some(player => player.toLocaleLowerCase('ru') === name.toLocaleLowerCase('ru'));
-  if (!name || duplicate) {
-    app.querySelector('#error').textContent = duplicate ? 'Это имя уже есть. Добавьте, например, первую букву фамилии.' : 'Введите имя игрока.';
+  const added=name.split(',').map(n=>n.trim());
+  const all=data.players.concat(added);
+  if (added.some(n=>!n || n.length>40) || new Set(all.map(n=>n.toLowerCase())).size!==all.length) {
+    app.querySelector('#error').textContent='Проверьте имена. До 40 символов на имя, без повторов.';
     input.focus();
     return;
   }
-  data.players.push(name);
+  data.players=all;
   save();
   render();
   app.querySelector('#player').focus({ preventScroll: true });
@@ -392,6 +422,12 @@ app.addEventListener('click', async event => {
   if (!button || button.disabled) return;
   const name = button.dataset.action;
   const state = data.activeGames[0]?.session;
+  if(name.startsWith('rounds-')){
+    const field=app.querySelector('#initial-round-count');
+    field.value=name.slice(7);
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    return;
+  }
   if (name === 'delete' && screen === 'event') {
     if (await ask('Удалить игру из истории и пересчитать рейтинг?')) {
       data.archive.splice(archiveIndex,1);
