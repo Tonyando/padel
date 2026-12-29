@@ -87,8 +87,68 @@
     return best;
   }
 
+  const roster = (state, round) => round?.roster ?? state.roster ?? state.players.map((_, i) => i);
+
+  // Stable player indices survive every substitution. Only the unfinished suffix is redrawn.
+  function changeRoster(state, ids, random = Math.random) {
+    if (state.ended || ids.length < 4 || new Set(ids).size !== ids.length ||
+        ids.some(i => !Number.isInteger(i) || !state.players[i])) return false;
+    const remaining = state.rounds.length - state.index;
+    state.rounds.length = state.index;
+    for (const round of state.rounds) round.roster ??= roster(state);
+    state.roster = [...ids];
+    state.segment = state.index;
+    delete state.queue;
+    delete state.drawStart;
+    if (remaining) addRounds(state, remaining, random);
+    return true;
+  }
+
+  function extendRoster(state, count, random) {
+    const ids = state.roster;
+    const start = state.segment;
+    const local = { players: ids.map(i => state.players[i]), rounds: state.rounds.slice(start).map(r =>
+      ({ teams: r.teams.map(team => team.map(i => ids.indexOf(i))) })), queue: state.queue, drawStart: state.drawStart };
+    // Compare balanced templates using prior partners, opponents and rest.
+    if (!local.rounds.length && start && draws[ids.length]) {
+      const pairs = new Map(), debt = new Map(ids.map(i => [i, 0]));
+      const key = (a,b) => [Math.min(a,b), Math.max(a,b)].join(':');
+      for (const r of state.rounds) {
+        const playing = r.teams.flat();
+        for (const i of ids) if (r.roster.includes(i))
+          debt.set(i, debt.get(i) + 4 / r.roster.length - Number(playing.includes(i)));
+        for (const [a,b] of r.teams) pairs.set(key(a,b), (pairs.get(key(a,b)) || 0) + 1);
+      }
+      const last = state.rounds.at(-1).teams.flat();
+      const pattern = draws[ids.length].split(' ');
+      let best = Infinity;
+      for (let k = 0; k < 48; k++) {
+        const seats = shuffle(ids.map((_,i) => i), random);
+        let cost = 0;
+        for (const [n, match] of pattern.slice(0,count).entries()) {
+          const group = Array.from(match, seat => ids[seats[seat]]);
+          if (!n) for (const i of group) cost += (last.includes(i) ? 10 : 0) - 6 * debt.get(i);
+          for (const [a,b] of [group.slice(0,2),group.slice(2)])
+            cost += (pairs.get(key(a,b)) || 0) / (n+1);
+        }
+        if (cost < best) { best = cost; local.queue = seats; local.drawStart = 0; }
+      }
+    }
+    const before = local.rounds.length;
+    while (count > 0) {
+      addRounds(local, Math.min(count,maxRounds),random);
+      count -= maxRounds;
+    }
+    state.queue = local.queue;
+    state.drawStart = local.drawStart;
+    for (const round of local.rounds.slice(before))
+      state.rounds.push({ teams: round.teams.map(t => t.map(i => ids[i])), score: null });
+    return true;
+  }
+
   function addRounds(state, count, random = Math.random) {
     if (state.ended || !validRoundCount(count)) return false;
+    if (state.roster) return extendRoster(state,count,random);
     const { players, rounds } = state;
     const playerIds = players.map((_, index) => index);
     const roundsPerCycle = rotation(players.length);
@@ -184,15 +244,16 @@
         }
       });
     }
-    rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'ru'));
-    return rows.map((row, index) => ({
+    const eligible = rows.filter(r => r.played || roster(state).includes(r.id));
+    eligible.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'ru'));
+    return eligible.map((row, index) => ({
       ...row,
-      place: index && row.points === rows[index - 1].points
-        ? rows.findIndex(other => other.points === row.points) + 1 : index + 1
+      place: index && row.points === eligible[index - 1].points
+        ? eligible.findIndex(other => other.points === row.points) + 1 : index + 1
     }));
   }
 
-  const game = { defaultPoints, pointOptions, pointsFor, maxRounds, validRoundCount, create, addRounds, current, record, end, upgrade, standings };
+  const game = { roster, changeRoster, defaultPoints, pointOptions, pointsFor, maxRounds, validRoundCount, create, addRounds, current, record, end, upgrade, standings };
   if (typeof module === 'object' && module.exports) module.exports = game;
   else globalThis.PadelGame = game;
 })();

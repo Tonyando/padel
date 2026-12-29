@@ -5,15 +5,21 @@
   const names = value => Array.isArray(value) &&
     value.every(name => typeof name === 'string' && name.trim() && name.length <= 40);
   const validSession = session => {
+    const validIds = ids => Array.isArray(ids) && ids.length>=4 && new Set(ids).size===ids.length &&
+      ids.every(i=>Number.isInteger(i) && i>=0 && i<session.players.length);
     if (!session || !names(session.players) || session.players.length < 4 || !Array.isArray(session.rounds) ||
         !Number.isInteger(session.index) || session.index < 0 || session.index > session.rounds.length ||
-        session.queue != null && (!Array.isArray(session.queue) || session.queue.length !== session.players.length ||
-          new Set(session.queue).size !== session.players.length ||
-          !session.queue.every(id => Number.isInteger(id) && id >= 0 && id < session.players.length))) return false;
+        session.roster != null && (!validIds(session.roster) || !Number.isInteger(session.segment) ||
+          session.segment<0 || session.segment>session.index) ||
+        session.queue != null && (!Array.isArray(session.queue) || session.queue.length !== (session.roster || session.players).length ||
+          new Set(session.queue).size !== (session.roster || session.players).length ||
+          !session.queue.every(id => Number.isInteger(id) && id >= 0 && id < session.queue.length))) return false;
     return session.rounds.every((round, index) => {
       if (!round || !Array.isArray(round.teams) || round.teams.length !== 2 ||
           !round.teams.every(pair => Array.isArray(pair) && pair.length === 2)) return false;
       const ids = round.teams.flat();
+      const roster=round.roster ?? session.roster;
+      if (roster != null && (!validIds(roster) || ids.some(i=>!roster.includes(i)))) return false;
       return new Set(ids).size === 4 && ids.every(id => Number.isInteger(id) && id >= 0 && id < session.players.length) &&
         (index >= session.index || (Array.isArray(round.score) && round.score.length === 2 &&
           round.score.every(score => Number.isInteger(score) && score >= 0 && score <= 32)));

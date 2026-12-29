@@ -43,6 +43,28 @@ jobs:
           path: ${{ runner.temp }}/padel-ios.png
           if-no-files-found: error
 
+  device:
+    name: Build unsigned iPhone package
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile for physical iPhone
+        run: |
+          xcodebuild -project ios/PadelClub.xcodeproj -scheme PadelClub \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/PadelClub.app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          test -s Payload/PadelClub.app/Offline/app.js
+          zip -qr PadelClub-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PadelClub-unsigned
+          path: ${{ runner.temp }}/PadelClub-unsigned.ipa
+          if-no-files-found: error
+
   testflight:
     name: Sign and upload to TestFlight
     needs: simulator

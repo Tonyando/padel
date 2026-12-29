@@ -73,20 +73,20 @@ const splitScore = (value, total) => /^\d{1,2}$/.test(value) && Number(value) <=
   ? Number(value) : null;
 const resting = (state, round) => {
   const active = new Set(round.teams.flat());
-  return state.players.filter((_, id) => !active.has(id)).map(h).join(', ');
+  return game.roster(state,round).filter(id => !active.has(id)).map(i=>h(state.players[i])).join(', ');
 };
 
 function home() {
   return `
     <section class="hero">
       <div class="hero-copy"><h1>Падел <span>Американо</span></h1>
-        <p>Жеребьёвка и счёт для одного корта.</p></div>
+        <p>Один корт · Игра без интернета</p></div>
       <img class="court-photo" src="./court.webp" alt="" width="960" height="640" fetchpriority="high">
     </section>
     <div class="home-actions">
       ${action('home-start', 'Начать игру', 'primary')}
       ${action('resume', 'Продолжить игру', 'quiet', data.activeGames.length ? '' : 'disabled')}
-      ${action('archive', 'Архив событий')}
+      ${action('archive', 'Мои игры')}
     </div>
     <p class="home-rules"><a href="./rules.html">Правила падела</a></p>
   `;
@@ -176,7 +176,7 @@ function score(state, scoreDraft) {
 
 function table(state) {
   const rows = game.standings(state).map(row =>
-    `<tr><td>${row.place}</td><td>${h(row.name)}</td><td>${row.played}</td><td>${row.wins}</td><td>${row.points}</td></tr>`).join('');
+    `<tr><td>${row.place}</td><td>${h(row.name) + (game.roster(state).includes(row.id) ? '' : ' · выбыл')}</td><td>${row.played}</td><td>${row.wins}</td><td>${row.points}</td></tr>`).join('');
   return `<h1>${state.ended ? 'Итоги игры' : 'Таблица'}</h1><p class="note">Сыграно раундов — ${state.index}. При равных очках игроки делят место.</p>
     <div class="panel scroll"><table aria-label="Личный зачёт">
       <thead><tr><th scope="col">№</th><th scope="col">Игрок</th><th scope="col">Игры</th><th scope="col">Победы</th><th scope="col">Очки</th></tr></thead>
@@ -184,7 +184,7 @@ function table(state) {
 }
 
 function schedule(state) {
-  return '<h1>' + (state.ended ? 'Раунды' : 'Сейчас играют') + '</h1><div class="schedule">' + state.rounds.map((round, index) => {
+  return '<h1>' + (state.ended ? 'Раунды' : 'Жеребьёвка') + '</h1><div class="schedule">' + state.rounds.map((round, index) => {
     const status = index < state.index ? round.score.join(' : ') : state.ended ? 'Не сыгран' :
       index === state.index ? 'Текущий' : 'Ожидает';
     const bench = resting(state, round);
@@ -196,6 +196,26 @@ function schedule(state) {
   }).join('') + '</div>';
 }
 
+function ranking() {
+  const people = new Map();
+  for (const {session} of data.archive) {
+    for (const row of game.standings(session)) {
+      if (!row.played) continue;
+      const key = row.name.toLowerCase();
+      const p = people.get(key) || {name:row.name, played:0, wins:0, points:0, total:0};
+      p.played += row.played;
+      p.wins += row.wins;
+      p.points += row.points;
+      p.total += row.played * game.pointsFor(session);
+      people.set(key,p);
+    }
+  }
+  const sorted = [...people.values()].sort((a,b)=>b.points/b.total-a.points/a.total || b.played-a.played);
+  return '<h1>Рейтинг</h1><p class="note">Доля выигранных очков в завершённых играх на этом iPhone. Одинаковые имена объединяются.</p>' +
+    (sorted.length ? '<div class="schedule">' + sorted.map((p,i)=>'<article><div class="heading"><strong>'+ (i+1) + '. ' + h(p.name) + '</strong><span class="badge">' +
+    (100*p.points/p.total).toFixed(1).replace('.',',') + '%</span></div><small>Побед ' + p.wins + ' из ' + p.played + ' · Очки ' + p.points + ' из ' + p.total + '</small></article>').join('') + '</div>' : '<p>Здесь появятся результаты первой игры.</p>');
+}
+
 function archive() {
   const events = data.archive.map(({ date, finishedAt, session }, index) => {
     const finished = finishedAt ? '<span>Завершена ' + displayFinish.format(finishedAt) + '</span>' : '';
@@ -203,19 +223,19 @@ function archive() {
     return '<li>' + action('event-' + index,
       '<strong>' + dateLabel(date) + '</strong><span>' + summary + '</span>' + finished, 'archive-entry') + '</li>';
   }).join('');
-  return '<h1>Архив событий</h1>' + (events ? '<ul class="archive-list">' + events + '</ul>' :
+  return '<h1>Мои игры</h1>' + action('rank','Рейтинг игроков','primary wide') + (events ? '<ul class="archive-list">' + events + '</ul>' :
     '<p class="panel archive-empty">Завершённых игр пока нет.</p>');
 }
 
 function match({ session, date, scoreDraft }, archived) {
-  const tabs = [['table', 'Таблица'], ['schedule', archived ? 'Раунды' : 'Сейчас играют']];
+  const tabs = [['table', 'Таблица'], ['schedule', archived ? 'Раунды' : 'Жеребьёвка']];
   if (!archived) tabs.unshift(['score', 'Счёт']);
   return '<nav class="tab-strip" aria-label="Разделы игры">' +
     tabs.map(([id, label]) => action(id, label, '', id === tab ? 'aria-current="page"' : '')).join('') +
     '</nav><p class="match-date muted">' + dateLabel(date) + '</p>' +
     ({ score, table, schedule })[tab](session, scoreDraft) +
-    '<footer class="footer">' + (archived ? action('archive', 'К архиву') :
-      action('add-rounds', 'Добавить раунды') + action('end', 'Закончить игру')) +
+    '<footer class="footer">' + (archived ? action('archive', 'К играм') + action('delete','Удалить игру') :
+      action('lineup','Состав') + action('add-rounds', 'Добавить раунды') + action('end', 'Закончить игру')) +
     action('home', 'На главную') + '</footer>';
 }
 
@@ -224,6 +244,11 @@ function render(focusAction) {
   app.classList.toggle('match', ['match', 'archive', 'event'].includes(screen));
   const views = {
     home,
+    rank: () => ranking() + action('archive','К играм','quiet wide'),
+    lineup: () => '<h1>Состав</h1><p class="note">Обновятся только раунды без счёта. Чтобы вернуть игрока, укажите прежнее имя.</p>' +
+      '<section class="panel"><ul class="roster">' + lineup.map((n,i)=>'<li><span class="player-name">'+h(n)+'</span>'+action('drop-'+i,'×','remove','aria-label="Убрать '+h(n)+'"')+'</li>').join('') +
+      '</ul><form id="sub"><div class="entry-row"><input required maxlength="40" aria-label="Имя" placeholder="Имя игрока"><button class="quiet">Добавить</button></div><p class="error" id="err"></p></form></section>' +
+      action('apply','Сохранить состав','primary wide',lineup.length<4?'disabled':'') + action('back','Отмена','quiet wide'),
     setup: () => setup() + '<footer class="footer">' + action('home', 'На главную') + '</footer>',
     archive: () => archive() + '<footer class="footer">' + action('home', 'На главную') +
       action('import', 'Перенести сохранённые игры') + action('export', 'Скачать сохранённые игры') + '</footer>',
@@ -266,7 +291,28 @@ backupFile.addEventListener('change', async () => {
   }
 });
 
+let lineup = [];
+function ask(message) {
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = '<form method="dialog"><h2>' + h(message) + '</h2><button class="quiet" value="no">Отмена</button> <button class="primary" value="yes">Подтвердить</button></form>';
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')};
+    dialog.showModal();
+  });
+}
 app.addEventListener('submit', event => {
+  if (event.target.id === 'sub') {
+    event.preventDefault();
+    const n=event.target.querySelector('input').value.trim().replace(/\s+/g,' ');
+    if (!n || lineup.some(x=>x.toLowerCase()===n.toLowerCase())) {
+      document.querySelector('#err').textContent='Введите другое имя.';
+      return;
+    }
+    lineup.push(n);
+    render();
+    return;
+  }
   if (event.target.id === 'round-score') {
     event.preventDefault();
     const active = data.activeGames[0];
@@ -341,11 +387,47 @@ addDialog.querySelector('#extra-form').addEventListener('submit', event => {
   render(tab);
 });
 
-app.addEventListener('click', event => {
+app.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button || button.disabled) return;
   const name = button.dataset.action;
   const state = data.activeGames[0]?.session;
+  if (name === 'delete' && screen === 'event') {
+    if (await ask('Удалить игру из истории и пересчитать рейтинг?')) {
+      data.archive.splice(archiveIndex,1);
+      save();
+      openScreen('archive');
+    }
+    return;
+  }
+  if (name === 'rank') return openScreen('rank');
+  if (name === 'lineup') {
+    lineup = game.roster(state).map(i=>state.players[i]);
+    return openScreen('lineup');
+  }
+  if (name.startsWith('drop-')) {
+    lineup.splice(Number(name.slice(5)),1);
+    return render();
+  }
+  if (name === 'back') return openScreen('match');
+  if (name === 'apply') {
+    const before = game.roster(state);
+    const names = state.players.slice();
+    const ids = lineup.map(n=>{
+      const i=names.findIndex(x=>x.toLowerCase()===n.toLowerCase());
+      return i<0 ? names.push(n)-1 : i;
+    });
+    if (before.length !== ids.length || ids.some(i=>!before.includes(i))) {
+      state.roster=before;
+      state.players=names;
+      game.changeRoster(state,ids);
+      data.players=ids.map(i=>names[i]);
+      data.activeGames[0].scoreDraft='';
+      save();
+    }
+    tab='score';
+    return openScreen('match');
+  }
   if (name === 'export') {
     if (native?.padelExport) {
       native.padelExport.postMessage(JSON.stringify(data));
@@ -370,6 +452,8 @@ app.addEventListener('click', event => {
     return;
   }
   if (name === 'home-start') {
+    const now=new Date();
+    data.gameDate ||= new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
     openScreen('setup');
     return;
   }
@@ -388,6 +472,12 @@ app.addEventListener('click', event => {
   else if (name === 'start') {
     const count = readRoundCount(data.roundCount);
     if (!canStart()) return;
+    if (state && !await ask('Завершить текущую игру и начать новую? Сыгранные раунды сохранятся.')) return;
+    for (const entry of data.activeGames) {
+      game.end(entry.session);
+      if (entry.session.index) data.archive.unshift({...entry,finishedAt:Date.now()});
+    }
+    data.activeGames=[];
     data.activeGames.unshift({ date: data.gameDate, session: game.create(data.players, count, data.points), scoreDraft: '' });
     data.gameDate = '';
     data.roundCount = '';
@@ -404,7 +494,7 @@ app.addEventListener('click', event => {
     addDialog.showModal();
     return;
   } else if (name === 'end') {
-    if (game.current(state) && !window.confirm('Закончить игру? В итоги войдут только сохранённые результаты.')) return;
+    if (!await ask('Закончить игру? В итоги войдут только сохранённые результаты.')) return;
     game.end(state);
     archiveSession(Date.now());
     archiveIndex = 0;
