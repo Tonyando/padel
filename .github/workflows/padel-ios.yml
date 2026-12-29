@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - name: Test padel physics, serving and match logic
+        run: node --test ios/Tests/*.test.cjs
       - name: Test native save and backup
         run: |
           swiftc ios/App/PadelStorage.swift ios/Tests/main.swift -o "$RUNNER_TEMP/padel-storage-tests"
@@ -28,7 +30,7 @@ jobs:
       - name: Check packaged resources and open app in an iPhone simulator
         run: |
           app="$RUNNER_TEMP/padel-build/Build/Products/Debug-iphonesimulator/PadelClub.app"
-          for file in index.html app.js game.js backup.js rules.html style.css court.webp; do
+          for file in index.html app.js game.js backup.js rules.html style.css court.webp play.html play.css play.js stadium.js athletes.js match3d.js physics.js three.min.js three-LICENSE.txt; do
             test -s "$app/Offline/$file"
           done
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for _, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) for d in ds if d.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone")))')

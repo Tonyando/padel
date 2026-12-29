@@ -58,7 +58,10 @@ private struct OfflineGameView: UIViewRepresentable {
             initialScript = "window.PadelNativeStorageUnavailable = true;"
         }
         let bridge = config.userContentController
-        bridge.addUserScript(WKUserScript(source: initialScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        coordinator.clubScript = initialScript
+        coordinator.refreshScripts(bridge)
+        bridge.add(coordinator, name: "tap3d")
+        bridge.add(coordinator, name: "matchSave")
         bridge.add(coordinator, name: "padelSave")
         bridge.add(coordinator, name: "padelExport")
         let view = WKWebView(frame: .zero, configuration: config)
@@ -79,6 +82,8 @@ private struct OfflineGameView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "tap3d")
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "matchSave")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "padelSave")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "padelExport")
     }
@@ -87,6 +92,15 @@ private struct OfflineGameView: UIViewRepresentable {
         let storage: PadelStorage
         let onShare: (URL) -> Void
         var canSave = true
+        var clubScript = ""
+        private var matchURL: URL { storage.directory.appendingPathComponent("practice3d.json") }
+
+        func refreshScripts(_ controller: WKUserContentController) {
+            let encoded = (try? Data(contentsOf: matchURL).base64EncodedString()) ?? ""
+            let source = clubScript + "\nwindow.b3Saved = '\(encoded)';"
+            controller.removeAllUserScripts()
+            controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         var resources: URL?
         weak var webView: WKWebView?
 
@@ -106,18 +120,31 @@ private struct OfflineGameView: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame,
-                  let url = message.frameInfo.request.url, isLocal(url),
-                  let json = message.body as? String else { return }
+                  let url = message.frameInfo.request.url, isLocal(url) else { return }
+            if url.lastPathComponent == "play.html" {
+                if message.name == "tap3d" {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    return
+                }
+                guard message.name == "matchSave", let json = message.body as? String,
+                      json.utf8.count < 65536 else { return }
+                do {
+                    try FileManager.default.createDirectory(at: storage.directory, withIntermediateDirectories: true)
+                    try Data(json.utf8).write(to: matchURL, options: .atomic)
+                    refreshScripts(controller)
+                } catch {
+                    webView?.evaluateJavaScript("window.saveFailed3d()")
+                }
+                return
+            }
+            guard let json = message.body as? String else { return }
             switch message.name {
             case "padelSave":
                 guard canSave else { showSaveResult(false); return }
                 do {
                     try storage.save(json)
-                    controller.removeAllUserScripts()
-                    controller.addUserScript(WKUserScript(
-                        source: Self.initialStateScript(Data(json.utf8).base64EncodedString()),
-                        injectionTime: .atDocumentStart, forMainFrameOnly: true
-                    ))
+                    clubScript = Self.initialStateScript(Data(json.utf8).base64EncodedString())
+                    refreshScripts(controller)
                     showSaveResult(true)
                 } catch {
                     showSaveResult(false)

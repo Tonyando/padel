@@ -102,7 +102,8 @@ function home() {
     '<div class="cover '+(live?'compact':'')+'"><img src="./racket.svg" alt="Ракетка для падела и мяч на корте"><span>BOTANIKA &nbsp; / &nbsp; PADEL CLUB</span></div>'+
     (live ? '<div class="live"><strong>'+dateLabel(data.activeGames[0].date)+'</strong><span>Сыграно '+live.index+' из '+live.rounds.length+'</span></div>'+
     action('resume','Продолжить игру'+icon('arrow'),'primary wide launch')+action('home-start','Новая игра','quiet wide') :
-    action('home-start','Начать игру'+icon('arrow'),'primary wide launch'));
+    action('home-start','Начать игру'+icon('arrow'),'primary wide launch')) +
+    '<a href="./play.html" class="court3d"><span>Играть в 3D</span> 2 × 2 '+icon('arrow')+'</a>';
 }
 
 function setup() {
