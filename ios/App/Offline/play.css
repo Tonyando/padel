@@ -38,12 +38,19 @@ p{font-size:14px;line-height:1.37;font-weight:500;margin:10px 0}
 @media(orientation:portrait){#panel{margin:0 auto}#hint{top:76px}}
 
 #serve{position:absolute;bottom:22px;left:max(24px,env(safe-area-inset-left));width:218px;background:#082e28ed;padding:7px;border-radius:20px;box-shadow:0 6px 20px #092f2933}
-.serveRow,#serve label{display:flex;align-items:center;gap:3px}
-.serveRow button{flex:1;background:transparent;font-size:12px;padding:0;min-height:42px}
-.serveRow button[aria-pressed=true]{color:#e4ff75;background:#ffffff20}
+#serve label{display:flex;align-items:center}
+#pull,#bend,#reticle{position:absolute;pointer-events:none;color:#f1ff84}
+#pull{height:5px;border-radius:4px;background:linear-gradient(to right,#fff,#e3ff55);box-shadow:0 0 0 2px #112c28aa;transform-origin:left center}
+#pull:after{content:'';position:absolute;right:-9px;top:-7px;width:15px;height:15px;border:2px solid #fff;background:#143d34;border-radius:50%}
+#bend,#reticle{border:2px solid;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #07342d88}
+#bend{font-size:19px;width:28px;height:28px;background:#0d403a;display:grid;place-items:center;line-height:1}
+#reticle{width:32px;height:32px;outline:1px solid #fff8;outline-offset:4px}
+.serving #tag{display:none}
+.serving #status{font-size:12px;max-width:40%;bottom:23px}
+@media(orientation:portrait){.serving #status{bottom:105px;max-width:92%}}
 #serve label{padding:0 6px;font-size:12px;height:40px;gap:6px}
 #power{width:110px;flex:1;accent-color:#dbfa54;touch-action:none;height:36px;margin:0}
 #pct{width:36px;text-align:right;font-variant-numeric:tabular-nums}
 .serving #stick,.serving #pad button:not(#hit){display:none}
-@media(orientation:portrait){#serve{left:10px;width:min(56vw,218px)}.serving #pad{right:10px;display:block;width:35vw}.serving #hit{width:100%}#power{min-width:0}#serve label{gap:2px}.serveRow button{font-size:11px}}
+@media(orientation:portrait){#serve{left:10px;width:min(56vw,218px)}.serving #pad{right:10px;display:block;width:35vw}.serving #hit{width:100%}#power{min-width:0}#serve label{gap:2px}}
 @media(max-width:740px) and (orientation:landscape){.serving #status{bottom:165px}.serving #serve{left:12px;width:195px}}

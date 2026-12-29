@@ -49,7 +49,7 @@ panel.onclick=e=>{
  const a=e.target.dataset.act;if(!a)return
  try{ctx??=new AudioContext();ctx.resume()}catch{}
  if(a==='menu')menu()
- if(a==='guide')modal('Как играть','<p>Перед подачей коснись нужного места в квадрате по диагонали или выбери направление кнопками. Настрой высоту и силу.<br>Слева — движение. Без джойстика игрок сам подходит к мячу. Ты отмечен кольцом.</p><p>Когда увидишь «Бей!», коснись удара или веди палец от кнопки к цели. Длина задаёт силу. Высокий мяч + длинный свайп — смэш.</p><p>На ПК — WASD, пробел, L для свечи, K для срезки. Esc — пауза.</p>'+action('menu','Понятно',true))
+ if(a==='guide')modal('Как играть','<p>Оттяни мяч назад. Угол задаёт направление, длина — силу. Двигай ↕ вверх или вниз для изменения дуги. Точку приземления можно перетащить в квадрате подачи. Отпусти и нажми «Подать».<br>Слева — движение. Без джойстика игрок сам подходит к мячу. Ты отмечен кольцом.</p><p>Когда увидишь «Бей!», коснись удара или веди палец от кнопки к цели. Длина задаёт силу. Высокий мяч + длинный свайп — смэш.</p><p>На ПК — WASD, пробел, L для свечи, K для срезки. Esc — пауза.</p>'+action('menu','Понятно',true))
  if(a==='start'||a==='practice'){
    config={level:$('level').selectedIndex,wing:$('side').selectedIndex?-1:1,training:a==='practice',drill:0}
    if(saved&&a==='start')modal('Новый матч?','<p>Незавершённый тай-брейк будет заменён.</p>'+action('replace','Начать заново',true)+action('menu','Отмена'))
@@ -67,12 +67,6 @@ $('pause').onclick=pause
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 let serve={width:2.55,arc:0,depth:5.6},revision=0
 function tune(){
- for(const [id,values] of [['width',[.52,2.55,4.35]],['arc',[-1,0,1]]]){
-   Array.from($(id).children).forEach((btn,i)=>{
-    btn.setAttribute('aria-pressed',serve[id]===values[i])
-    btn.onclick=()=>{serve[id]=values[i];tune()}
-   })
- }
  $('pct').textContent=$('power').value+'%'
  revision++
 }
@@ -137,7 +131,7 @@ function display(){
  const left=m.plan?m.plan.t-m.elapsed:9
  let msg=m.mode==='ready'?(m.srv===0?(s.second?'Вторая подача':'Твоя подача'):'Подача '+(m.srv===1?'напарника':'соперника')):m.mode==='result'?m.result:m.mode==='toss'?'Подача':m.turn===0?(left<.28?'Бей!':m.hint||'Твой мяч'):m.turn===1?'Напарник':''
  if(mode==='count')msg=String(Math.ceil(countdown))
- text('hint',msg);if(!drag||serveReady())text('status',saveError?'Ошибка сохранения':s.training?drills[s.drill]+' · '+(s.done||0)+'/3':m.mode==='ready'&&m.srv===0?'Коснись квадрата подачи':'')
+ text('hint',msg);if(!drag||serveReady())text('status',saveError?'Ошибка сохранения':s.training&&s.drill===0&&serveReady()?'Тяни мяч назад · ↕ высота':s.training?drills[s.drill]+' · '+(s.done||0)+'/3':m.mode==='ready'&&m.srv===0?'Тяни назад по диагонали · ↕ высота':'')
  text('hit',m.mode==='ready'&&m.srv===0?'Подать':'Удар')
  $('hit').classList.toggle('now',msg==='Бей!')
 }
@@ -155,15 +149,46 @@ function init(){
  route.renderOrder=10;scene.add(route)
  let drawn=''
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
- hud.addEventListener('pointerdown',e=>{
-   if(mode!=='game'||!serveReady()||e.target.closest('button,#serve,#pad'))return
+ let cue=null,bendPoint=null
+ const project=p=>{
+   const v=new T.Vector3(p.x,p.y,p.z).project(camera)
+   return {x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2}
+ }
+ function position(id,pos){Object.assign($(id).style,{left:pos.x+'px',top:pos.y+'px'})}
+ function aimAt(e,limit){
    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
    const point=ray.ray.intersectPlane(plane,new T.Vector3())
-   if(!point||point.z>0||point.z< -7.5||point.x*match.box>.15||Math.abs(point.x)>5.5)return
-   serve.width=Math.min(4.78,Math.max(.18,Math.abs(point.x)))
+   if(!point||(!limit&&(point.z>0||point.z< -7.5||point.x*match.box>.15||Math.abs(point.x)>5.5)))return false
+   serve.width=Math.min(4.78,Math.max(.18,-point.x*match.box))
    serve.depth=Math.min(6.83,Math.max(1.7,-point.z));tune()
+   return true
+ }
+ function release(){cue=null;$('pull').hidden=true}
+ hud.addEventListener('pointerdown',e=>{
+   if(cue||mode!=='game'||!serveReady()||e.target.closest('button,#serve,#pad'))return
+   const x=e.clientX,y=e.clientY,mid=project(bendPoint||match.ball)
+   const type=Math.hypot(x-mid.x,y-mid.y)<22?'bend':aimAt(e,false)?'target':'pull'
+   cue={id:e.pointerId,x,y,type,arc:serve.arc}
+   hud.setPointerCapture(e.pointerId)
  })
- 
+ hud.addEventListener('pointermove',e=>{
+   if(cue?.id!==e.pointerId||mode!=='game'||!serveReady())return
+   const dx=e.clientX-cue.x,dy=e.clientY-cue.y
+   if(cue.type==='target'){aimAt(e,true);return}
+   if(cue.type==='bend'){
+     serve.arc=Math.max(-1,Math.min(1,cue.arc-dy/52));tune();return
+   }
+   const length=Math.hypot(dx,dy)
+   if(length<4)return
+   const {power,width}=match.pull(dx,dy,innerHeight,serve.depth)
+   serve.width=width
+   $('power').value=Math.round(power*100)
+   const origin=project(match.ball)
+   position('pull',origin);$('pull').hidden=false
+   Object.assign($('pull').style,{width:Math.min(length,105)+'px',transform:'rotate('+Math.atan2(dy,dx)+'rad)'})
+   tune()
+ })
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{if(cue?.id===e.pointerId)release()})
  let last=0,acc=0,zoom=0,wide=innerWidth>innerHeight
  let rendered=''
  function resize(){
@@ -195,6 +220,7 @@ function init(){
   route.geometry.dispose()
   route.geometry=new T.BufferGeometry().setFromPoints(path)
   route.computeLineDistances()
+  bendPoint=path[Math.floor(path.length*.4)]
   target.position.copy(path[path.length-1])
  }
  for(const p of m.players){
@@ -210,6 +236,10 @@ function init(){
  camera.lookAt(0,portrait?0:.65,portrait?1.8:3.1)
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  ball.scale.setScalar(Math.max(.86,ball.position.distanceTo(camera.position)/17))
+ $('bend').hidden=$('reticle').hidden=!route.visible
+ if(route.visible){
+   position('bend',project(bendPoint));position('reticle',project(b))
+ }else if(cue)release()
  const v=new T.Vector3(q.x,2.14,q.z).project(camera)
  $('tag').style.left=((1+v.x)*50)+'%';$('tag').style.top=((1-v.y)*50)+'%'
  $('tag').hidden=mode!=='game'||m.turn!==0

@@ -65,4 +65,17 @@ test('Прогноз и реальная подача совпадают для 
  }
  }
 })
+test('Свайп в обе стороны, направление, сила и повторяемость',()=>{
+ for(const box of [1,-1]){
+ const m=new BotanikaMatch({scores:box===1?[0,0]:[4,3]})
+ const short=m.pull(18*box,30,393,5.6)
+ const long=m.pull(54*box,90,393,5.6)
+ assert.equal(short.width,long.width)
+ assert.ok(short.power<long.power)
+ assert.ok(short.width>m.pull(12*box,30,393,5.6).width)
+ assert.ok(short.width<m.pull(26*box,30,393,5.6).width)
+ assert.deepEqual(short,m.pull(18*box,30,393,5.6))
+ assert.equal(m.pull(90,180,393,5.6).power,1)
+ }
+})
 

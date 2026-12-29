@@ -25,6 +25,14 @@ class Match{
   Object.assign(this.ball,{x:p.x+.57*side,y:.88,z:p.z-.32*side,side,bounces:0,vx:0,vy:0,vz:0,serve:true})
   this.turn=p.i;this.plan=null
  }
+ pull(dx,dy,height,depth){
+  const length=Math.hypot(dx,dy)
+  const power=Math.min(1,length/Math.min(106,height*.255))
+  const slope=dx/Math.max(14,Math.abs(dy))
+  // Match the angle of the projected line from ball to court for either server.
+  const width=this.box*(slope*(depth+this.ball.z)*.62-this.ball.x)
+  return {power,width:clamp(width,.18,4.78)}
+ }
  serveTarget(cmd){
   const x=cmd.width==null?-this.box*2.55+cmd.aim*2.85:-this.box*cmd.width
   return {x,z:cmd.depth??(4.4+cmd.power*2.72)}
