@@ -78,4 +78,15 @@ test('Свайп в обе стороны, направление, сила и �
  assert.equal(m.pull(90,180,393,5.6).power,1)
  }
 })
+test('Выбранный удар не заменяется, ошибка засчитывается один раз',()=>{
+ const m=new BotanikaMatch()
+ m.mode='play'
+ Object.assign(m.ball,{x:1,y:.4,z:6,vx:0,vz:12,serve:false,side:-1,bounces:1})
+ Object.assign(m.players[0],{x:.5,z:6.4})
+ m.fire(m.players[0],{kind:'volley',aim:0,power:.5})
+ assert.equal(m.lastKind,'volley')
+ for(let n=0;n<150;n++)m.tick(1/120)
+ assert.deepEqual(m.state.scores,[0,1])
+ assert.equal(m.state.errors['Мяч в сетке'],1)
+})
 

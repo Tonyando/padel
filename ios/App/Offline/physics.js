@@ -63,6 +63,45 @@
     return b;
   }
 
+  // Rally contact. Calibrate a neutral swing, then apply racket speed and face
+  // angle. No collision prediction or automatic net clearance after contact.
+  const strokes = {
+    // nominal horizontal speed, depth, spin, comfortable contact interval
+    drive:   [15, 6.6,  1.65, .42, 1.45],
+    volley:  [14, 5.8,  -.45, .90, 1.90],
+    slice:   [12, 6.2, -1.25, .28, 1.55],
+    lob:     [ 9, 7.2,   .45, .24, 1.45],
+    bandeja: [17, 7.0, -1.45, 1.68, 2.45],
+    smash:   [26, 4.7,  2.55, 2.03, 2.70]
+  };
+  function strike(b,side,kind,aim,power,stretch=0,late=0){
+    const [nominal,depth,spin,low,high]=strokes[kind];
+    const y=b.y, below=Math.max(0,low-y), above=Math.max(0,y-high);
+    const overhead=kind==='smash'||kind==='bandeja';
+    const offset=clamp(power,0,1)-.5;
+    const dx=clamp(aim,-1,1)*4.65-b.x, dz=-side*depth-b.z;
+    const distance=Math.hypot(dx,dz),g=9.81+spin;
+    // Keep racket angle within a useful range for low defensive contacts.
+    const reference=overhead?nominal:clamp(nominal,9,Math.max(9,distance/(.58+Math.max(0,1.1-y)*.34)));
+    const duration=kind==='lob'
+      ? Math.sqrt(2*Math.max(.1,5.25-y)/g)+Math.sqrt(2*(5.25-R)/g)
+      : timeFor(distance/reference);
+    const speed=distance/travel(duration);
+    const vertical=(R-y)/duration+.5*g*duration;
+    const face=Math.atan2(vertical,speed)
+      - below*(overhead?.32:.17) + above*.22
+      - stretch*.065 - late*.11
+      - (kind==='volley'&&b.bounces?.045:0);
+    const incoming=Math.hypot(b.vx,b.vz);
+    const impulse=Math.hypot(speed,vertical)*(1+offset*(kind==='lob'?.42:.70)
+      -stretch*.12-late*.08+clamp((incoming-12)*.003,-.03,.04));
+    const yaw=Math.atan2(dx,Math.abs(dz))+(Math.sign(aim)||side)*(.075*stretch+.09*late);
+    const horizontal=impulse*Math.cos(face);
+    Object.assign(b,{vx:horizontal*Math.sin(yaw),vz:-side*horizontal*Math.cos(yaw),
+      vy:impulse*Math.sin(face),side,spin,bounces:0,serve:false,netCord:false,crossed:false});
+    return b;
+  }
+
   function step(b, dt) {
     b.bounces ??= 0;
     b.spin ??= 0;
@@ -167,5 +206,5 @@
     b.vy *= -clamp(.689 + b.spin * .028, .52, .78);
     b.spin *= .55;
   }
-  globalThis.PadelPhysics = {step, launch};
+  globalThis.PadelPhysics = {step, launch, strike};
 })();

@@ -49,7 +49,7 @@ panel.onclick=e=>{
  const a=e.target.dataset.act;if(!a)return
  try{ctx??=new AudioContext();ctx.resume()}catch{}
  if(a==='menu')menu()
- if(a==='guide')modal('Как играть','<p>Оттяни мяч назад. Угол задаёт направление, длина — силу. Двигай ↕ вверх или вниз для изменения дуги. Точку приземления можно перетащить в квадрате подачи. Отпусти и нажми «Подать».<br>Слева — движение. Без джойстика игрок сам подходит к мячу. Ты отмечен кольцом.</p><p>Когда увидишь «Бей!», коснись удара или веди палец от кнопки к цели. Длина задаёт силу. Высокий мяч + длинный свайп — смэш.</p><p>На ПК — WASD, пробел, L для свечи, K для срезки. Esc — пауза.</p>'+action('menu','Понятно',true))
+ if(a==='guide')modal('Как играть','<p>Оттяни мяч назад. Угол задаёт направление, длина — силу. Двигай ↕ вверх или вниз для изменения дуги. Точку приземления можно перетащить в квадрате подачи. Отпусти и нажми «Подать».<br>Слева — движение. Без джойстика игрок сам подходит к мячу. Ты отмечен кольцом.</p><p>Когда увидишь «Бей!», коснись удара или веди палец от кнопки к цели. Длина задаёт силу. Подсветка подсказывает подходящий удар. Выбор остаётся за тобой.</p><p>Прямой — после отскока. Воллей — с лёта перед собой. Срезка — низко и с обратным вращением. Свеча — за спины соперников. Бандеха — контролируемый удар сверху. Смэш — атака высокого мяча у сетки.</p><p>На ПК — WASD — движение. Пробел — прямой, V — воллей, K — срезка, L — свеча, B — бандеха, M — смэш. Стрелки — направление, Shift — усиление. Esc — пауза.</p>'+action('menu','Понятно',true))
  if(a==='start'||a==='practice'){
    config={level:$('level').selectedIndex,wing:$('side').selectedIndex?-1:1,training:a==='practice',drill:0}
    if(saved&&a==='start')modal('Новый матч?','<p>Незавершённый тай-брейк будет заменён.</p>'+action('replace','Начать заново',true)+action('menu','Отмена'))
@@ -90,14 +90,14 @@ stick.onpointerdown=e=>{if(mode!=='game')return;stick.setPointerCapture(e.pointe
 stick.onpointermove=e=>{if(e.pointerId===mover)move(e)}
 stick.onpointerup=stick.onpointercancel=e=>{if(e.pointerId===mover){mover=null;match.joy={x:0,z:0};stick.firstChild.style.transform=''}}
 pad.onpointerdown=e=>{
- if(!e.target.dataset.shot||mode!=='game')return
+ if(drag||!e.target.dataset.shot||mode!=='game')return
  pad.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,kind:e.target.dataset.shot}
 }
 pad.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return
  const x=e.clientX-drag.x,y=e.clientY-drag.y
  if(serveReady())return
- text('status','Сила · '+Math.min(100,Math.round(Math.hypot(x,y)/.9))+'%')
+ text('status',shotButtons.find(btn=>btn.dataset.shot===drag.kind).textContent+' · '+Math.min(100,Math.round(Math.hypot(x,y)/.9))+'%')
  Object.assign($('aim').style,{left:drag.x+'px',top:drag.y+'px',width:Math.min(90,Math.hypot(x,y))+'px',transform:'rotate('+Math.atan2(y,x)+'rad)'})
 }
 pad.onpointerup=e=>{
@@ -107,12 +107,14 @@ pad.onpointerup=e=>{
  drag=null;$('aim').style.width='0'
 }
 pad.onpointercancel=resetControls
+const bindings={Space:'drive',KeyV:'volley',KeyK:'slice',KeyL:'lob',KeyB:'bandeja',KeyM:'smash'}
+const shotButtons=Array.from(pad.querySelectorAll('button'))
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape')pause()
  if(mode!=='game')return
  keys.add(e.code)
- if(!e.repeat&&['Space','KeyL','KeyK'].includes(e.code)){
- e.preventDefault();shoot(e.code==='KeyL'?'lob':e.code==='KeyK'?'slice':'drive',Number(keys.has('ArrowRight'))*.74-Number(keys.has('ArrowLeft'))*.74,keys.has('ShiftLeft')?.92:.5)
+ if(!e.repeat&&bindings[e.code]){
+ e.preventDefault();shoot(bindings[e.code],Number(keys.has('ArrowRight'))*.74-Number(keys.has('ArrowLeft'))*.74,keys.has('ShiftLeft')?.92:.5)
  }
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
@@ -131,9 +133,17 @@ function display(){
  const left=m.plan?m.plan.t-m.elapsed:9
  let msg=m.mode==='ready'?(m.srv===0?(s.second?'Вторая подача':'Твоя подача'):'Подача '+(m.srv===1?'напарника':'соперника')):m.mode==='result'?m.result:m.mode==='toss'?'Подача':m.turn===0?(left<.28?'Бей!':m.hint||'Твой мяч'):m.turn===1?'Напарник':''
  if(mode==='count')msg=String(Math.ceil(countdown))
- text('hint',msg);if(!drag||serveReady())text('status',saveError?'Ошибка сохранения':s.training&&s.drill===0&&serveReady()?'Тяни мяч назад · ↕ высота':s.training?drills[s.drill]+' · '+(s.done||0)+'/3':m.mode==='ready'&&m.srv===0?'Тяни назад по диагонали · ↕ высота':'')
- text('hit',m.mode==='ready'&&m.srv===0?'Подать':'Удар')
- $('hit').classList.toggle('now',msg==='Бей!')
+ text('hint',msg);if(!drag||serveReady())text('status',saveError?'Ошибка сохранения':m.mode==='result'&&m.hint?m.hint:s.training&&s.drill===0&&serveReady()?'Тяни мяч назад · ↕ высота':s.training?drills[s.drill]+' · '+(s.done||0)+'/3':m.mode==='ready'&&m.srv===0?'Тяни назад по диагонали · ↕ высота':'')
+ text('hit',m.mode==='ready'&&m.srv===0?'Подать':'Прямой')
+ const contact=m.mode==='play'&&m.turn===0?m.plan?.b:null
+ const suggestion=!contact?'':s.training&&s.drill===3?'lob':
+   contact.y>2.08&&Math.abs(contact.z)<5?'smash':contact.y>1.68?'bandeja':
+   contact.y<.64?'slice':!contact.bounces&&contact.y>.96?'volley':'drive'
+ for(const btn of shotButtons){
+   const selected=btn.dataset.shot===suggestion
+   btn.classList.toggle('suggest',selected)
+   btn.classList.toggle('now',selected&&msg==='Бей!')
+ }
 }
 function init(){
  const T=THREE,r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.08,120)

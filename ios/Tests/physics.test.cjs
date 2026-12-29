@@ -126,4 +126,42 @@ test('1000 trajectories at up to 50 m/s stay inside solid panels',()=>{
     }
   }
 });
+function rally(kind,y,z,power=.5,late=0,side=1){
+ const b={x:side,y,z:side*z,vx:0,vz:12*side}
+ PadelPhysics.strike(b,side,kind,0,power,0,late)
+ const initial={...b}
+ for(let i=0;i<500;i++){
+  const result=PadelPhysics.step(b,1/120)
+  if(result||b.bounces)return {initial,b,result}
+ }
+ assert.fail('No impact')
+}
+test('Six neutral strokes land on the opposite court in both directions',()=>{
+ for(const side of [1,-1]){
+  for(const [kind,y,z] of [['drive',1,6],['volley',1.25,3],['slice',.4,6],['lob',.5,7],['bandeja',1.95,4],['smash',2.4,3]]){
+   const {b,result}=rally(kind,y,z,.5,0,side)
+   assert.equal(result,null,kind)
+   assert.ok(b.z*side<0&&b.bounces===1)
+  }
+ }
+})
+test('Low volley hits net while slice clears, overhead contact changes the outcome',()=>{
+ assert.equal(rally('volley',.4,6).result.reason,'Мяч в сетке')
+ assert.equal(rally('slice',.4,6).result,null)
+ assert.equal(rally('smash',1,3).result.winner,-1)
+ assert.equal(rally('smash',2.25,3).result,null)
+ assert.equal(rally('bandeja',1,3).result.reason,'Мяч в сетке')
+})
+test('Excess pace hits back glass directly, late volley drops into net',()=>{
+ assert.equal(rally('drive',1,6,1).result.reason,'Сразу в стекло')
+ assert.equal(rally('drive',1,6,.5).result,null)
+ assert.equal(rally('volley',1,6,.5,1).result.reason,'Мяч в сетке')
+ assert.equal(rally('volley',1,6,.5,0).result,null)
+})
+test('Ball speed, spin and launch angle distinguish racket faces',()=>{
+ const smash=rally('smash',2.25,3).initial
+ const bandeja=rally('bandeja',2.25,3).initial
+ assert.ok(Math.abs(smash.vz)>Math.abs(bandeja.vz)&&smash.spin>0&&bandeja.spin<0)
+ assert.ok(rally('lob',1,5).initial.vy>rally('drive',1,5).initial.vy)
+})
 

@@ -1,6 +1,6 @@
 // Coordinates are metres, near court is +Z. One fixed 120 Hz clock.
 (() => {
-const {step,launch}=PadelPhysics, clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dist=(p,b)=>Math.hypot(p.x-b.x,p.z-b.z)
+const {step,launch,strike}=PadelPhysics, clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dist=(p,b)=>Math.hypot(p.x-b.x,p.z-b.z)
 function server(n){ return [0,2,1,3][Math.floor((n+1)/2)%4] }
 function won(a,b){return Math.max(a,b)>=7&&Math.abs(a-b)>=2}
 class Match{
@@ -12,7 +12,7 @@ class Match{
  place(p,x,z){Object.assign(p,{x,z,tx:x,tz:z,vx:0,vz:0,swing:null})}
  ready(){
   const s=this.state,n=s.scores[0]+s.scores[1]
-  this.usedWall=false;this.n=n;this.srv=s.training?(s.drill===0?0:2):server(n)
+  this.feedback='';this.usedWall=false;this.n=n;this.srv=s.training?(s.drill===0?0:2):server(n)
   this.box=s.training?s.wing:(n%2?-1:1)
   this.mode='ready';this.elapsed=0;this.intent=null;this.hint='';this.result='';this.streak=0
   const p=this.players[this.srv],side=p.side,sign=this.box*side
@@ -92,14 +92,18 @@ class Match{
   this.delay=[.32,.24,.18][s.level]
   const incoming=this.players.filter(p=>p.side!==b.side&&(!b.serve||p.i===this.receiver))
   for(let n=1;n<155;n++){
-    if(step(b,1/60))break
+    const end=step(b,1/60)
+    if(end){
+      if(b.side===1&&!b.bounces&&end.winner===-1)opts.length=0
+      break
+    }
     if(s.training&&s.drill===2&&b.vz>0)continue
     if(b.side*b.z>-.3||b.y<.27||b.y>2.55||b.serve&&!b.bounces)continue
     for(const p of incoming){
       const t=n/60,x=clamp(b.x+(b.x*p.side>0?-.54:.54)*p.side,-4.55,4.55),z=p.side*clamp(Math.abs(b.z)+.38,.8,9.52)
       const reach=Math.max(0,t-(p.i===0?.08:this.delay))*5.3+.44, d=dist(p,{x,z})
-      const cost=Math.max(0,d-reach)*4+t*.78+d*.23+Math.abs(b.y-1.08)*.36+(b.x*p.wing<-.65?.48:0)
-      opts.push({cost,t,x,z,p,b:{x:b.x,y:b.y,z:b.z}})
+      const cost=Math.max(0,d-reach)*4+t*.78+d*.23+(this.lastKind==='lob'&&!b.bounces&&b.vy<0?Math.abs(b.y-2.22)*.35-.32:Math.abs(b.y-1.08)*.36)+(b.x*p.wing<-.65?.48:0)
+      opts.push({cost,t,x,z,p,b:{x:b.x,y:b.y,z:b.z,bounces:b.bounces}})
     }
   }
   this.plan=opts.sort((a,b)=>a.cost-b.cost)[0]||null
@@ -109,25 +113,26 @@ class Match{
  fire(p,cmd){
   const b=this.ball,s=this.state,isServe=this.mode==='toss',ai=p.i!==0
   let kind=isServe?'serve':cmd.kind
-  if(!isServe){
-    if(b.y>1.82&&kind!=='lob')kind=kind==='slice'?'bandeja':cmd.power>.59?'smash':'volley'
-    else if(!b.bounces&&kind==='drive')kind='volley'
+  this.feedback=''
+  if(s.training&&p.i===2){
+    kind='drive'
+    launch(b,p.side,s.wing*2.95,s.drill===2?9.46:5.6,kind,cmd.power)
+  }else if(isServe){
+    const {x,z}=ai?{x:-this.box*p.side*2.55+cmd.aim*2.85,z:4.4+cmd.power*2.72}:this.serveTarget(cmd)
+    launch(b,p.side,x,-p.side*z,kind,cmd.power,cmd.arc)
+    b.box=-this.box*p.side
+  }else{
+    const stretch=clamp((dist(p,b)-.86)*2,0,1)
+    const late=clamp((this.elapsed-(this.plan?.t??this.elapsed))/.11,0,1)
+    if(!ai){
+      if(kind==='smash'&&b.y<2.03||kind==='bandeja'&&b.y<1.68)this.feedback='Низко для удара сверху'
+      else if(kind==='volley'&&(b.y<.9||b.bounces))this.feedback='Поздно для воллея'
+      else if(late>.45)this.feedback='Поздний контакт'
+      else if(stretch>.6)this.feedback='Удар в растяжке'
+      else if(cmd.power>.75)this.feedback='Слишком сильно'
+    }
+    strike(b,p.side,kind,cmd.aim,cmd.power,stretch,late)
   }
-  let x=cmd.aim*4.68,z=3.1+cmd.power*6.2
-  if(kind==='lob')z=6.1+3.45*cmd.power
-  if(kind==='smash')z=2.7+3.45*cmd.power
-  if(ai&&!isServe){
-    const miss=[1.6,.89,.45][s.level]
-    x+=(Math.random()-.5)*miss
-    z+=(Math.random()-.5)*miss
-  }
-  if(isServe&&!ai){({x,z}=this.serveTarget(cmd))}
-  else if(isServe){x=-this.box*p.side*2.55+cmd.aim*2.85;z=4.4+cmd.power*2.72}
-  if(s.training&&p.i===2){x=s.wing*2.95;z=s.drill===2?9.46:5.6;kind='drive'}
-  const stretch=clamp((dist(p,b)-.86)*2,0,1)
-  if(stretch&&!isServe){x+=stretch*Math.sign(x||1)*1.1;z+=stretch*.92}
-  launch(b,p.side,x,-p.side*z,kind,cmd.power,cmd.arc)
-  if(kind==='serve')b.box=-this.box*p.side
   if(!p.swing||p.swing.at<this.time-.08)this.beginSwing(p,kind,b,0)
   p.swing.kind=kind;p.swing.b={x:b.x,y:b.y,z:b.z};p.swing.at=this.time
   this.sound('hit');this.mode='play';this.elapsed=0;this.streak++;this.lastKind=kind
@@ -176,7 +181,12 @@ class Match{
   this.move(dt)
   const v=b.vz,u=b.vx,k=b.bounces
   const r=step(b,dt)
-  if(r){this.finish(r);return}
+  if(r){
+    const note=this.feedback&&b.side===1&&!b.bounces&&r.winner===-1?this.feedback:''
+    this.finish(r)
+    if(note)this.hint=note
+    return
+  }
   if(b.bounces!==k){
     this.sound('floor')
     if(s.training&&b.side===1){
@@ -192,12 +202,16 @@ class Match{
     if(this.intent&&this.time>this.expiry){this.intent=null;this.hint='Рано'}
     if(this.intent&&possible&&left<.14){
       if(!q.swing||q.swing.at<this.time-.2)this.beginSwing(q,this.intent.kind,a.b,Math.max(0,left))
-      if(left<=0||b.y<.36)this.fire(q,this.intent)
+      if(left<=0)this.fire(q,this.intent)
     }
   }else{
     if(left<=.14&&!a.cmd){
-      const lob=Math.abs(q.z)>5&&Math.random()<.25
-      a.cmd={kind:lob?'lob':Math.random()<.22?'slice':'drive',power:.38+Math.random()*.55,aim:(Math.random()<.5?-1:1)*(.18+Math.random()*.74)}
+      const high=a.b.y>1.72, deep=Math.abs(a.b.z)>5
+      const kind=high?(a.b.y>2.12&&!deep?'smash':'bandeja'):
+        deep&&Math.random()<.24?'lob':a.b.y<.63?'slice':
+        !a.b.bounces&&a.b.y>.94?'volley':Math.random()<.22?'slice':'drive'
+      const spread=[.38,.26,.17][s.level]
+      a.cmd={kind,power:.49+(Math.random()-.5)*spread,aim:(Math.random()<.5?-1:1)*(.18+Math.random()*.74)}
       this.beginSwing(q,a.cmd.kind,a.b,.14)
     }
     if(left<=0&&possible&&this.elapsed>=this.delay)this.fire(q,a.cmd)
